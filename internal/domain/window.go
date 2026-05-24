@@ -1,0 +1,23 @@
+package domain
+
+import (
+	"time"
+
+	"github.com/maruel/ksid"
+)
+
+type ExpenseWindowMetadata struct {
+	Guid      ksid.ID    `json:"guid"`
+	StartDate time.Time  `json:"startDate"`
+	PaidDate  *time.Time `json:"paidDate"`
+}
+
+func (w ExpenseWindowMetadata) IsPaid() bool {
+	return w.PaidDate != nil
+}
+
+type ExpenseWindow struct {
+	ExpenseWindowMetadata
+	VariableExpenses []VariableExpense      `json:"variableExpenses"`
+	FixedExpenses    []FixedExpenseInstance `json:"fixedExpenses"`
+}

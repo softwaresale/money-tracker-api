@@ -1,0 +1,110 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/OAI/OpenAPI-Specification/refs/tags/3.0.4/schemas/v3.0/schema.yaml
+openapi: 3.0.4
+info:
+  version: 1.0.0
+  title: Money Tracker API
+
+security:
+  - BearerToken: []
+
+paths:
+  /api/v1/household:
+    summary: "Household management root endpoint"
+    get:
+      summary: "Get households for current user"
+      operationId: getHouseholdsForUser
+      responses:
+        '200':
+          description: 'Success'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetHouseholdsForCurrentUserResponse'
+        '204':
+          description: 'No Households'
+
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      description: "Create a household object"
+      operationId: householdCreate
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HouseholdCreateRequest'
+      responses:
+        '200':
+          description: 'Success'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HouseholdMetadata'
+        '400':
+          description: 'Invalid Request'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  securitySchemes:
+    BearerToken:
+      type: http
+      scheme: bearer
+      bearerFormat: jwt
+      
+  responses:
+    InternalServerError:
+      description: 'Internal Server Error'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+  schemas:
+    ApiError:
+      type: object
+      properties:
+        err:
+          type: string
+        message:
+          type: string
+        cause:
+          type: string
+      required:
+        - err
+        - message
+        - cause
+
+    HouseholdMetadata:
+      type: object
+      properties:
+        guid:
+          type: integer
+        name:
+          type: string
+      required:
+        - guid
+        - name
+        
+    GetHouseholdsForCurrentUserResponse:
+      type: array
+      items:
+        $ref: '#/components/schemas/HouseholdMetadata'
+        
+    HouseholdCreateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: My Household
+      required:
+        - name
+    HouseholdCreateResponse:
+      type: object
+      properties:
+        name:
+          type: string
+        guid:
+          type: integer
+      required:
+        - name
+        - guid
