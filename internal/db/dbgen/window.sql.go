@@ -11,24 +11,62 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const expenseWindowCreate = `-- name: ExpenseWindowCreate :exec
+const expenseWindowCreateWithHouseholdGuid = `-- name: ExpenseWindowCreateWithHouseholdGuid :one
 INSERT INTO expense_window (guid, household_id, start_date)
 VALUES (
     $1,
     (SELECT pkid FROM household WHERE household.guid = $2),
     $3
 )
+RETURNING pkid, guid, household_id, start_date, paid_date
 `
 
-type ExpenseWindowCreateParams struct {
+type ExpenseWindowCreateWithHouseholdGuidParams struct {
 	Guid          int64
 	HouseholdGuid int64
 	StartDate     pgtype.Date
 }
 
-func (q *Queries) ExpenseWindowCreate(ctx context.Context, arg ExpenseWindowCreateParams) error {
-	_, err := q.db.Exec(ctx, expenseWindowCreate, arg.Guid, arg.HouseholdGuid, arg.StartDate)
-	return err
+func (q *Queries) ExpenseWindowCreateWithHouseholdGuid(ctx context.Context, arg ExpenseWindowCreateWithHouseholdGuidParams) (ExpenseWindow, error) {
+	row := q.db.QueryRow(ctx, expenseWindowCreateWithHouseholdGuid, arg.Guid, arg.HouseholdGuid, arg.StartDate)
+	var i ExpenseWindow
+	err := row.Scan(
+		&i.Pkid,
+		&i.Guid,
+		&i.HouseholdID,
+		&i.StartDate,
+		&i.PaidDate,
+	)
+	return i, err
+}
+
+const expenseWindowCreateWithHouseholdPK = `-- name: ExpenseWindowCreateWithHouseholdPK :one
+INSERT INTO expense_window (guid, household_id, start_date)
+VALUES (
+    $1,
+    $2,
+    $3
+)
+RETURNING pkid, guid, household_id, start_date, paid_date
+`
+
+type ExpenseWindowCreateWithHouseholdPKParams struct {
+	Guid          int64
+	HouseholdPkid int64
+	StartDate     pgtype.Date
+}
+
+func (q *Queries) ExpenseWindowCreateWithHouseholdPK(ctx context.Context, arg ExpenseWindowCreateWithHouseholdPKParams) (ExpenseWindow, error) {
+	row := q.db.QueryRow(ctx, expenseWindowCreateWithHouseholdPK, arg.Guid, arg.HouseholdPkid, arg.StartDate)
+	var i ExpenseWindow
+	err := row.Scan(
+		&i.Pkid,
+		&i.Guid,
+		&i.HouseholdID,
+		&i.StartDate,
+		&i.PaidDate,
+	)
+	return i, err
 }
 
 const expenseWindowGetAllByHouseholdGuid = `-- name: ExpenseWindowGetAllByHouseholdGuid :many

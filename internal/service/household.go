@@ -7,7 +7,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/rs/zerolog/log"
 	"github.com/softwaresale/money-tracker-api/internal/apperr"
-	"github.com/softwaresale/money-tracker-api/internal/auth0"
+	"github.com/softwaresale/money-tracker-api/internal/auth"
 	"github.com/softwaresale/money-tracker-api/internal/db"
 	"github.com/softwaresale/money-tracker-api/internal/db/dbgen"
 	"github.com/softwaresale/money-tracker-api/internal/domain"
@@ -27,12 +27,7 @@ func HouseholdGetAllForUser(ctx context.Context, conn *pgxpool.Pool, uid domain.
 
 func HouseholdCreate(ctx context.Context, conn *pgxpool.Pool, metadata domain.HouseholdMetadata) (*domain.HouseholdMetadata, error) {
 
-	currentUserID, err := auth0.GetAuthUserID(ctx)
-	if err != nil {
-		err = apperr.Of(err)
-		log.Err(err).Msg("user not found in context")
-		return nil, err
-	}
+	currentUserID := auth.GetUserID(ctx)
 
 	tx, err := conn.Begin(ctx)
 	if err != nil {
@@ -54,15 +49,15 @@ func HouseholdCreate(ctx context.Context, conn *pgxpool.Pool, metadata domain.Ho
 	log.Info().Stringer("guid", created.Guid).Msg("successfully created household")
 
 	// the creating user needs a member record
-	err = db.HouseholdMemberCreate(ctx, queries, currentUserID, created.Guid)
+	log.Debug().Int64("householdPKID", created.PK).Str("user", string(currentUserID)).Msg("creating household member for user")
+	err = db.HouseholdMemberCreate(ctx, queries, currentUserID, created.PK)
 	if err != nil {
-		err = apperr.Of(err)
 		log.Err(err).Msg("failed to create household member record")
-		return nil, err
+		return nil, apperr.Of(err)
 	}
 
 	// create the initial expense window
-	_, err = db.ExpenseWindowCreate(ctx, queries, created.Guid, domain.ExpenseWindowMetadata{
+	_, err = db.ExpenseWindowCreateWithHouseholdPK(ctx, queries, created.PK, domain.ExpenseWindowMetadata{
 		StartDate: time.Now(),
 		PaidDate:  nil,
 	})

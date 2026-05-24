@@ -12,6 +12,7 @@ type DollarAmount struct {
 }
 
 type VariableExpenseMetadata struct {
+	PK          int64
 	Guid        ksid.ID      `json:"guid"`
 	PaidOn      time.Time    `json:"paidOn"`
 	Description string       `json:"description"`
@@ -25,6 +26,7 @@ type VariableExpense struct {
 }
 
 type FixedExpenseMetadata struct {
+	PK          int64
 	Guid        ksid.ID      `json:"guid"`
 	Description string       `json:"description"`
 	Amount      DollarAmount `json:"amount"`

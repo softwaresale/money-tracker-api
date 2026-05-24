@@ -7,6 +7,7 @@ import (
 )
 
 type ExpenseWindowMetadata struct {
+	PK        int64
 	Guid      ksid.ID    `json:"guid"`
 	StartDate time.Time  `json:"startDate"`
 	PaidDate  *time.Time `json:"paidDate"`

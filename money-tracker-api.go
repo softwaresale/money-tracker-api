@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"flag"
 	"net/http"
 	"net/url"
 	"os"
@@ -13,19 +14,38 @@ import (
 	"github.com/softwaresale/money-tracker-api/api"
 	"github.com/softwaresale/money-tracker-api/db"
 	"github.com/softwaresale/money-tracker-api/internal/apiimpl"
-	"github.com/softwaresale/money-tracker-api/internal/auth0"
+	"github.com/softwaresale/money-tracker-api/internal/auth"
 )
 
-const ENV_DB_URL = "DB_URL"
+const ENV_DB_URL = "DATABASE_URL"
+
+var debug bool
+
+func init() {
+	flag.BoolVar(&debug, "debug", false, "if set, enable debug logging")
+}
 
 func main() {
+
+	flag.Parse()
 
 	var err error
 
 	zerolog.SetGlobalLevel(zerolog.InfoLevel)
+	if debug {
+		zerolog.SetGlobalLevel(zerolog.DebugLevel)
+	}
+	log.Logger = log.Output(zerolog.ConsoleWriter{
+		Out: os.Stderr,
+	})
 
 	if err = godotenv.Load(); err != nil {
 		log.Info().Msg("failed to load .env, using default system environment")
+	}
+
+	authMiddleware, err := auth.Init()
+	if err != nil {
+		log.Fatal().Err(err).Msg("failed to initialize authentication")
 	}
 
 	dbURL, err := url.Parse(os.Getenv(ENV_DB_URL))
@@ -58,7 +78,7 @@ func main() {
 	options := api.StdHTTPServerOptions{
 		BaseRouter: srv,
 		Middlewares: []api.MiddlewareFunc{
-			auth0.EnsureValidToken(),
+			authMiddleware.RequireAuthorization(),
 		},
 	}
 	handler := api.HandlerWithOptions(serverInterface, options)

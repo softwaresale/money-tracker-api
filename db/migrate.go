@@ -6,6 +6,7 @@ import (
 	"net/url"
 
 	"github.com/amacneil/dbmate/v2/pkg/dbmate"
+	_ "github.com/amacneil/dbmate/v2/pkg/driver/postgres"
 	"github.com/rs/zerolog/log"
 )
 
@@ -16,6 +17,7 @@ func Migrate(ctx context.Context, url *url.URL) error {
 
 	dbm := dbmate.New(url)
 	dbm.FS = migrationsFS
+	dbm.MigrationsDir = []string{"migrations"}
 
 	migrations, err := dbm.FindMigrations()
 	if err != nil {

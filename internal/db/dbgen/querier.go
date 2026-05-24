@@ -18,17 +18,18 @@ type Querier interface {
 	ExpenseDelete(ctx context.Context, guid int64) error
 	ExpenseGetAllByHousehold(ctx context.Context, householdGuid int64) ([]Expense, error)
 	ExpenseGetAllByHouseholdWithCategory(ctx context.Context, householdGuid int64) ([]ExpenseGetAllByHouseholdWithCategoryRow, error)
-	ExpenseWindowCreate(ctx context.Context, arg ExpenseWindowCreateParams) error
+	ExpenseWindowCreateWithHouseholdGuid(ctx context.Context, arg ExpenseWindowCreateWithHouseholdGuidParams) (ExpenseWindow, error)
+	ExpenseWindowCreateWithHouseholdPK(ctx context.Context, arg ExpenseWindowCreateWithHouseholdPKParams) (ExpenseWindow, error)
 	ExpenseWindowGetAllByHouseholdGuid(ctx context.Context, householdGuid int64) ([]ExpenseWindow, error)
 	ExpenseWindowGetByHouseholdGuidAndDateContaining(ctx context.Context, arg ExpenseWindowGetByHouseholdGuidAndDateContainingParams) (ExpenseWindow, error)
 	ExpenseWindowGetByHouseholdGuidAndUnpaid(ctx context.Context, householdGuid int64) (ExpenseWindow, error)
 	ExpenseWindowUpdate(ctx context.Context, arg ExpenseWindowUpdateParams) error
-	HouseholdCreate(ctx context.Context, arg HouseholdCreateParams) error
-	HouseholdDelete(ctx context.Context, guid int64) error
-	HouseholdGetAllByUser(ctx context.Context, userID string) ([]Household, error)
+	HouseholdCreate(ctx context.Context, arg HouseholdCreateParams) (Household, error)
+	HouseholdDeleteByGuid(ctx context.Context, guid int64) error
+	HouseholdGetAllByUserID(ctx context.Context, userID string) ([]Household, error)
 	HouseholdGetByGuid(ctx context.Context, guid int64) (Household, error)
 	HouseholdMemberCreate(ctx context.Context, arg HouseholdMemberCreateParams) error
-	HouseholdUpdate(ctx context.Context, arg HouseholdUpdateParams) error
+	HouseholdUpdateByGuid(ctx context.Context, arg HouseholdUpdateByGuidParams) error
 }
 
 var _ Querier = (*Queries)(nil)

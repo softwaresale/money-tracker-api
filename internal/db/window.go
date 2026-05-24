@@ -8,10 +8,10 @@ import (
 	"github.com/softwaresale/money-tracker-api/internal/domain"
 )
 
-func ExpenseWindowCreate(ctx context.Context, querier dbgen.Querier, householdGuid ksid.ID, window domain.ExpenseWindowMetadata) (*domain.ExpenseWindowMetadata, error) {
+func ExpenseWindowCreateWithHouseholdGUID(ctx context.Context, querier dbgen.Querier, householdGuid ksid.ID, window domain.ExpenseWindowMetadata) (*domain.ExpenseWindowMetadata, error) {
 	guid := ksid.NewID()
 
-	err := querier.ExpenseWindowCreate(ctx, dbgen.ExpenseWindowCreateParams{
+	created, err := querier.ExpenseWindowCreateWithHouseholdGuid(ctx, dbgen.ExpenseWindowCreateWithHouseholdGuidParams{
 		Guid:          ksidGuidToDbGuid(guid),
 		HouseholdGuid: ksidGuidToDbGuid(householdGuid),
 		StartDate:     timeToDbTime(window.StartDate),
@@ -20,11 +20,22 @@ func ExpenseWindowCreate(ctx context.Context, querier dbgen.Querier, householdGu
 		return nil, err
 	}
 
-	return &domain.ExpenseWindowMetadata{
-		Guid:      guid,
-		StartDate: window.StartDate,
-		PaidDate:  nil,
-	}, nil
+	return expenseWindowEntityToDomain(nil, &created), nil
+}
+
+func ExpenseWindowCreateWithHouseholdPK(ctx context.Context, querier dbgen.Querier, householdPK int64, window domain.ExpenseWindowMetadata) (*domain.ExpenseWindowMetadata, error) {
+	guid := ksid.NewID()
+
+	created, err := querier.ExpenseWindowCreateWithHouseholdPK(ctx, dbgen.ExpenseWindowCreateWithHouseholdPKParams{
+		Guid:          ksidGuidToDbGuid(guid),
+		HouseholdPkid: householdPK,
+		StartDate:     timeToDbTime(window.StartDate),
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return expenseWindowEntityToDomain(nil, &created), nil
 }
 
 func ExpenseWindowUpdate(ctx context.Context, querier dbgen.Querier, guid ksid.ID, window domain.ExpenseWindowMetadata) error {
@@ -66,6 +77,7 @@ func expenseWindowEntityToDomain(d *domain.ExpenseWindowMetadata, row *dbgen.Exp
 
 	var err error
 
+	d.PK = row.Pkid
 	d.Guid = dbGuidToKsidGuid(row.Guid)
 	d.StartDate, err = dbTimeToTime(row.StartDate)
 	if err != nil {

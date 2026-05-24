@@ -1,11 +1,21 @@
 
--- name: ExpenseWindowCreate :exec
+-- name: ExpenseWindowCreateWithHouseholdGuid :one
 INSERT INTO expense_window (guid, household_id, start_date)
 VALUES (
     @guid,
     (SELECT pkid FROM household WHERE household.guid = @household_guid),
     @start_date
-);
+)
+RETURNING *;
+
+-- name: ExpenseWindowCreateWithHouseholdPK :one
+INSERT INTO expense_window (guid, household_id, start_date)
+VALUES (
+    @guid,
+    @household_pkid,
+    @start_date
+)
+RETURNING *;
 
 -- name: ExpenseWindowUpdate :exec
 UPDATE expense_window

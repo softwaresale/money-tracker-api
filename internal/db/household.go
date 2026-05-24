@@ -12,7 +12,7 @@ func HouseholdCreate(ctx context.Context, querier dbgen.Querier, household domai
 
 	guid := ksid.NewID()
 
-	err := querier.HouseholdCreate(ctx, dbgen.HouseholdCreateParams{
+	createdHousehold, err := querier.HouseholdCreate(ctx, dbgen.HouseholdCreateParams{
 		Guid: ksidGuidToDbGuid(guid),
 		Name: household.Name,
 	})
@@ -20,22 +20,19 @@ func HouseholdCreate(ctx context.Context, querier dbgen.Querier, household domai
 		return nil, err
 	}
 
-	return &domain.HouseholdMetadata{
-		Guid: guid,
-		Name: household.Name,
-	}, nil
+	return householdEntityToDomain(nil, &createdHousehold), nil
 }
 
-func HouseholdMemberCreate(ctx context.Context, querier dbgen.Querier, userID domain.UID, householdGuid ksid.ID) error {
+func HouseholdMemberCreate(ctx context.Context, querier dbgen.Querier, userID domain.UID, householdPkid int64) error {
 	return querier.HouseholdMemberCreate(ctx, dbgen.HouseholdMemberCreateParams{
-		HouseholdGuid: ksidGuidToDbGuid(householdGuid),
+		HouseholdPkid: householdPkid,
 		UserID:        string(userID),
 	})
 }
 
 func HouseholdUpdate(ctx context.Context, querier dbgen.Querier, guid ksid.ID, household domain.HouseholdMetadata) error {
 
-	err := querier.HouseholdUpdate(ctx, dbgen.HouseholdUpdateParams{
+	err := querier.HouseholdUpdateByGuid(ctx, dbgen.HouseholdUpdateByGuidParams{
 		Name: household.Name,
 		Guid: ksidGuidToDbGuid(guid),
 	})
@@ -56,7 +53,7 @@ func HouseholdGetByGuid(ctx context.Context, querier dbgen.Querier, guid ksid.ID
 }
 
 func HouseholdGetAllByUserID(ctx context.Context, querier dbgen.Querier, uid domain.UID) ([]domain.HouseholdMetadata, error) {
-	rows, err := querier.HouseholdGetAllByUser(ctx, string(uid))
+	rows, err := querier.HouseholdGetAllByUserID(ctx, string(uid))
 	if err != nil {
 		return nil, err
 	}
@@ -74,6 +71,7 @@ func householdEntityToDomain(d *domain.HouseholdMetadata, row *dbgen.Household) 
 		d = new(domain.HouseholdMetadata)
 	}
 
+	d.PK = row.Pkid
 	d.Guid = dbGuidToKsidGuid(row.Guid)
 	d.Name = row.Name
 

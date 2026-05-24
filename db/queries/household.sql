@@ -1,16 +1,17 @@
 
--- name: HouseholdCreate :exec
+-- name: HouseholdCreate :one
 INSERT INTO household (guid, name)
-VALUES (@guid, @name);
+VALUES (@guid, @name)
+RETURNING *;
 
--- name: HouseholdUpdate :exec
+-- name: HouseholdUpdateByGuid :exec
 UPDATE household
 SET
     name = @name
 WHERE
     guid = @guid;
 
--- name: HouseholdDelete :exec
+-- name: HouseholdDeleteByGuid :exec
 DELETE FROM household
 WHERE
     guid = @guid;
@@ -18,11 +19,11 @@ WHERE
 -- name: HouseholdMemberCreate :exec
 INSERT INTO household_members (household_id, user_id)
 VALUES (
-    (SELECT pkid FROM household WHERE guid = @household_guid),
-    (SELECT pkid FROM app_user WHERE uid = @user_id)
+    @household_pkid,
+    (SELECT pkid FROM app_user WHERE app_user.uid = @user_id)
 );
 
--- name: HouseholdGetAllByUser :many
+-- name: HouseholdGetAllByUserID :many
 SELECT household.*
 FROM household_members
 INNER JOIN household ON household.pkid = household_members.household_id

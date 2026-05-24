@@ -4,17 +4,14 @@ import (
 	"context"
 
 	"github.com/softwaresale/money-tracker-api/api"
-	"github.com/softwaresale/money-tracker-api/internal/auth0"
+	"github.com/softwaresale/money-tracker-api/internal/auth"
 	"github.com/softwaresale/money-tracker-api/internal/domain"
 	"github.com/softwaresale/money-tracker-api/internal/service"
 )
 
 // GetHouseholdsForUser implements [api.StrictServerInterface].
 func (a *ApiImpl) GetHouseholdsForUser(ctx context.Context, request api.GetHouseholdsForUserRequestObject) (api.GetHouseholdsForUserResponseObject, error) {
-	user, err := auth0.GetAuthUserID(ctx)
-	if err != nil {
-		return nil, err
-	}
+	user := auth.GetUserID(ctx)
 
 	metadata, err := service.HouseholdGetAllForUser(ctx, a.db, user)
 	if err != nil {
