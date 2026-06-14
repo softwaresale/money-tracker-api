@@ -1,5 +1,5 @@
 
--- name: ExpenseCategoryCreate :exec
+-- name: ExpenseCategoryCreate :one
 INSERT INTO expense_category (guid, household_id, name, description, color)
 VALUES (
     @guid,
@@ -7,7 +7,8 @@ VALUES (
     @name,
     @description,
     @color
-);
+)
+RETURNING pkid;
 
 -- name: ExpenseCategoryUpdate :exec
 UPDATE expense_category
@@ -21,11 +22,12 @@ WHERE
 -- name: ExpenseCategoryDelete :exec
 DELETE FROM expense_category WHERE (guid = @guid);
 
--- name: ExpenseCategoryGetAllForHousehold :many
-SELECT *
+-- name: ExpenseCategoryGetAllForHouseholdByGuid :many
+SELECT expense_category.*
 FROM expense_category
+INNER JOIN household ON household.pkid = expense_category.household_id
 WHERE
-    household_id = @household_guid;
+    household.guid = @household_guid;
 
 -- name: ExpenseCategorygetByGuid :one
 SELECT *

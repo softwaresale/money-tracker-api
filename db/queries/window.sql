@@ -32,6 +32,14 @@ WHERE
     household.guid = @household_guid
 ORDER BY expense_window.start_date DESC NULLS FIRST;
 
+-- name: ExpenseWindowGetAllByHouseholdPkid :many
+SELECT expense_window.*
+FROM expense_window
+WHERE
+    expense_window.household_id = @household_pkid
+ORDER BY expense_window.start_date DESC NULLS FIRST
+LIMIT @max_count;
+
 -- name: ExpenseWindowGetByHouseholdGuidAndDateContaining :one
 SELECT expense_window.*
 FROM expense_window
@@ -48,4 +56,17 @@ INNER JOIN household ON expense_window.household_id = household.pkid
 WHERE
     household.guid = @household_guid AND
     expense_window.paid_date IS NULL;
+
+-- name: ExpenseWindowGetByHouseholdPkidAndUnpaid :one
+SELECT expense_window.*
+FROM expense_window
+WHERE
+    household_id = @household_pkid AND
+    paid_date IS NULL;
+
+-- name: ExpenseWindowGetByGUID :one
+SELECT *
+FROM expense_window
+WHERE
+    guid = @guid;
 

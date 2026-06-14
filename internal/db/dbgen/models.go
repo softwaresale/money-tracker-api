@@ -47,6 +47,7 @@ type ExpenseWindow struct {
 type FixedExpense struct {
 	Pkid          int64
 	Guid          int64
+	CategoryID    pgtype.Int8
 	Description   string
 	DefaultPaidBy int64
 	AmountDollars int32

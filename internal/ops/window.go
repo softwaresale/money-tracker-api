@@ -1,0 +1,69 @@
+package ops
+
+import (
+	"context"
+
+	"github.com/maruel/ksid"
+	"github.com/softwaresale/money-tracker-api/internal/apperr"
+	"github.com/softwaresale/money-tracker-api/internal/db"
+	"github.com/softwaresale/money-tracker-api/internal/db/dbgen"
+	"github.com/softwaresale/money-tracker-api/internal/domain"
+)
+
+func ExpenseWindowkGetUnpaidByHouseholdPK(ctx context.Context, querier dbgen.Querier, householdPK int64) (*domain.ExpenseWindow, error) {
+
+	// get expense metadata
+	windowMetadata, err := db.ExpenseWindowGetUnpaidByHouseholdPKID(ctx, querier, householdPK)
+	if err != nil {
+		return nil, apperr.Of(err).WithMsg("failed to get unpaid expense window metadata for household")
+	}
+
+	variableExpenses, fixedExpenses, err := expenseWindowGetExpensesForWindowPK(ctx, querier, windowMetadata.PK)
+	if err != nil {
+		return nil, err
+	}
+
+	window := domain.ExpenseWindow{
+		ExpenseWindowMetadata: *windowMetadata,
+		VariableExpenses:      variableExpenses,
+		FixedExpenses:         fixedExpenses,
+	}
+
+	return &window, nil
+}
+
+func ExpenseWindowGetByGUID(ctx context.Context, querier dbgen.Querier, windowGUID ksid.ID) (*domain.ExpenseWindow, error) {
+
+	windowMetadata, err := db.ExpenseWindowGetByGUID(ctx, querier, windowGUID)
+	if err != nil {
+		return nil, apperr.Of(err).WithMsg("failed to get window metadata")
+	}
+
+	variableExpenses, fixedExpenses, err := expenseWindowGetExpensesForWindowPK(ctx, querier, windowMetadata.PK)
+	if err != nil {
+		return nil, err
+	}
+
+	window := domain.ExpenseWindow{
+		ExpenseWindowMetadata: *windowMetadata,
+		VariableExpenses:      variableExpenses,
+		FixedExpenses:         fixedExpenses,
+	}
+
+	return &window, nil
+}
+
+func expenseWindowGetExpensesForWindowPK(ctx context.Context, querier dbgen.Querier, windowPK int64) ([]domain.VariableExpense, []domain.FixedExpenseInstance, error) {
+	// find all releated expenses
+	variableExpenses, err := db.VariableExpenseGetAllByWindowPKIDWithCategoryAndUser(ctx, querier, windowPK)
+	if err != nil {
+		return nil, nil, apperr.Of(err).WithMsg("failed to load variable expenses for window")
+	}
+
+	fixedExpenses, err := db.FixedExpensesGetAllByWindowWithCategoryAndUser(ctx, querier, windowPK)
+	if err != nil {
+		return nil, nil, apperr.Of(err).WithMsg("failed to load fixed expenses for window")
+	}
+
+	return variableExpenses, fixedExpenses, nil
+}

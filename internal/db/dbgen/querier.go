@@ -9,21 +9,28 @@ import (
 )
 
 type Querier interface {
-	ExpenseCategoryCreate(ctx context.Context, arg ExpenseCategoryCreateParams) error
+	ExpenseCategoryCreate(ctx context.Context, arg ExpenseCategoryCreateParams) (int64, error)
 	ExpenseCategoryDelete(ctx context.Context, guid int64) error
-	ExpenseCategoryGetAllForHousehold(ctx context.Context, householdGuid int64) ([]ExpenseCategory, error)
+	ExpenseCategoryGetAllForHouseholdByGuid(ctx context.Context, householdGuid int64) ([]ExpenseCategory, error)
 	ExpenseCategoryUpdate(ctx context.Context, arg ExpenseCategoryUpdateParams) error
 	ExpenseCategorygetByGuid(ctx context.Context, guid int64) (ExpenseCategory, error)
-	ExpenseCreate(ctx context.Context, arg ExpenseCreateParams) error
+	ExpenseCreateWithWindowGUID(ctx context.Context, arg ExpenseCreateWithWindowGUIDParams) (int64, error)
+	ExpenseCreateWithWindowPKID(ctx context.Context, arg ExpenseCreateWithWindowPKIDParams) error
 	ExpenseDelete(ctx context.Context, guid int64) error
 	ExpenseGetAllByHousehold(ctx context.Context, householdGuid int64) ([]Expense, error)
 	ExpenseGetAllByHouseholdWithCategory(ctx context.Context, householdGuid int64) ([]ExpenseGetAllByHouseholdWithCategoryRow, error)
+	ExpenseGetAllByWindowPKIDWithCategoryAndUser(ctx context.Context, windowPkid int64) ([]ExpenseGetAllByWindowPKIDWithCategoryAndUserRow, error)
+	ExpenseGetByPKIDWithCategoryAndUser(ctx context.Context, expensePkid int64) (ExpenseGetByPKIDWithCategoryAndUserRow, error)
 	ExpenseWindowCreateWithHouseholdGuid(ctx context.Context, arg ExpenseWindowCreateWithHouseholdGuidParams) (ExpenseWindow, error)
 	ExpenseWindowCreateWithHouseholdPK(ctx context.Context, arg ExpenseWindowCreateWithHouseholdPKParams) (ExpenseWindow, error)
 	ExpenseWindowGetAllByHouseholdGuid(ctx context.Context, householdGuid int64) ([]ExpenseWindow, error)
+	ExpenseWindowGetAllByHouseholdPkid(ctx context.Context, arg ExpenseWindowGetAllByHouseholdPkidParams) ([]ExpenseWindow, error)
+	ExpenseWindowGetByGUID(ctx context.Context, guid int64) (ExpenseWindow, error)
 	ExpenseWindowGetByHouseholdGuidAndDateContaining(ctx context.Context, arg ExpenseWindowGetByHouseholdGuidAndDateContainingParams) (ExpenseWindow, error)
 	ExpenseWindowGetByHouseholdGuidAndUnpaid(ctx context.Context, householdGuid int64) (ExpenseWindow, error)
+	ExpenseWindowGetByHouseholdPkidAndUnpaid(ctx context.Context, householdPkid int64) (ExpenseWindow, error)
 	ExpenseWindowUpdate(ctx context.Context, arg ExpenseWindowUpdateParams) error
+	FixedExpenseGetAllInstancesByWindowIdWithCategoryAndUser(ctx context.Context, windowPkid int64) ([]FixedExpenseGetAllInstancesByWindowIdWithCategoryAndUserRow, error)
 	HouseholdCreate(ctx context.Context, arg HouseholdCreateParams) (Household, error)
 	HouseholdDeleteByGuid(ctx context.Context, guid int64) error
 	HouseholdGetAllByUserID(ctx context.Context, userID string) ([]Household, error)

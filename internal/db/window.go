@@ -70,20 +70,48 @@ func ExpenseWindowGetUnpaid(ctx context.Context, querier dbgen.Querier, househol
 	return expenseWindowEntityToDomain(nil, &row), nil
 }
 
+func ExpenseWindowGetUnpaidByHouseholdPKID(ctx context.Context, querier dbgen.Querier, householdPKID int64) (*domain.ExpenseWindowMetadata, error) {
+	row, err := querier.ExpenseWindowGetByHouseholdPkidAndUnpaid(ctx, householdPKID)
+	if err != nil {
+		return nil, err
+	}
+
+	return expenseWindowEntityToDomain(nil, &row), nil
+}
+
+func ExpenseWindowGetByGUID(ctx context.Context, querier dbgen.Querier, windowGUID ksid.ID) (*domain.ExpenseWindowMetadata, error) {
+	row, err := querier.ExpenseWindowGetByGUID(ctx, ksidGuidToDbGuid(windowGUID))
+	if err != nil {
+		return nil, err
+	}
+
+	return expenseWindowEntityToDomain(nil, &row), nil
+}
+
+func ExpenseWindowGetByHouseholdPKID(ctx context.Context, querier dbgen.Querier, householdPKID int64, windowCount int) ([]domain.ExpenseWindowMetadata, error) {
+	rows, err := querier.ExpenseWindowGetAllByHouseholdPkid(ctx, dbgen.ExpenseWindowGetAllByHouseholdPkidParams{
+		HouseholdPkid: householdPKID,
+		MaxCount:      int32(windowCount),
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	entities := make([]domain.ExpenseWindowMetadata, len(rows))
+	for idx := range rows {
+		expenseWindowEntityToDomain(&entities[idx], &rows[idx])
+	}
+
+	return entities, nil
+}
+
 func expenseWindowEntityToDomain(d *domain.ExpenseWindowMetadata, row *dbgen.ExpenseWindow) *domain.ExpenseWindowMetadata {
 	if d == nil {
 		d = new(domain.ExpenseWindowMetadata)
 	}
-
-	var err error
-
 	d.PK = row.Pkid
 	d.Guid = dbGuidToKsidGuid(row.Guid)
-	d.StartDate, err = dbTimeToTime(row.StartDate)
-	if err != nil {
-		// idk, for now we should just panic
-		panic(err)
-	}
+	d.StartDate = dbTimeToTime(row.StartDate)
 	d.PaidDate = dbTimeToTimeOpt(row.PaidDate)
 
 	return d

@@ -52,6 +52,8 @@ CREATE TABLE fixed_expense (
     pkid BIGINT GENERATED ALWAYS AS IDENTITY,
     guid BIGINT NOT NULL,
 
+    category_id BIGINT,
+
     -- description
     description VARCHAR(40) NOT NULL,
 
@@ -63,6 +65,7 @@ CREATE TABLE fixed_expense (
 
     PRIMARY KEY (pkid),
     UNIQUE (guid),
+    FOREIGN KEY (category_id) REFERENCES expense_category(pkid) ON DELETE SET NULL,
     FOREIGN KEY (default_paid_by) REFERENCES app_user(pkid) ON DELETE CASCADE
 );
 

@@ -13,8 +13,38 @@ type AppError struct {
 	Msg   string
 }
 
+func (e *AppError) WithMsg(msg string) *AppError {
+	e.Msg = msg
+	return e
+}
+
+func (e *AppError) CauseMsg() string {
+	if e.Cause == nil {
+		return ""
+	}
+
+	return e.Cause.Error()
+}
+
 func (e *AppError) Error() string {
 	return e.Msg
+}
+
+func (e *AppError) Unwrap() error {
+	return e.Cause
+}
+
+func (e *AppError) Is(target error) bool {
+	// special case to check codes
+	if code, ok := target.(Code); ok {
+		return code == e.Code
+	}
+
+	if err, ok := target.(*AppError); ok {
+		return err.Code == e.Code
+	}
+
+	return false
 }
 
 func New(msg string) *AppError {

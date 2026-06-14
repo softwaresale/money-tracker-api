@@ -3,6 +3,7 @@ openapi: 3.0.4
 info:
   version: 1.0.0
   title: Money Tracker API
+  
 
 security:
   - BearerToken: []
@@ -13,6 +14,8 @@ paths:
     get:
       summary: "Get households for current user"
       operationId: getHouseholdsForUser
+      tags:
+        - Household
       responses:
         '200':
           description: 'Success'
@@ -27,7 +30,9 @@ paths:
           $ref: '#/components/responses/InternalServerError'
     post:
       description: "Create a household object"
-      operationId: householdCreate
+      operationId: createHousehold
+      tags:
+        - Household
       requestBody:
         content:
           application/json:
@@ -44,6 +49,215 @@ paths:
           description: 'Invalid Request'
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /api/v1/household/{householdGuid}:
+    summary: "Household management entity endpoint"
+    get:
+      summary: "Get Household by GUID"
+      operationId: getHouseholdByGUID
+      tags:
+        - Household
+      parameters:
+        - name: householdGuid
+          in: path
+          required: true
+          description: household GUID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Household'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '404':
+          $ref: '#/components/responses/NotFoundServerError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/household/{householdGuid}/expense-category:
+    summary: "Expense Category root management endpoint"
+    get:
+      summary: "Get All expense categories for household"
+      operationId: getExpenseCategoriesForHousehold
+      tags:
+        - ExpenseCategory
+      parameters:
+        - name: householdGuid
+          in: path
+          required: true
+          description: household GUID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ExpenseCategoryMetadata'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '404':
+          $ref: '#/components/responses/NotFoundServerError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      summary: Create a new expense category
+      operationId: createExpenseCategoryForHousehold
+      tags:
+        - ExpenseCategory
+      parameters:
+        - name: householdGuid
+          in: path
+          required: true
+          description: household GUID
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExpenseCategoryCreateRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpenseCategoryMetadata'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/expense-category/{expenseCategoryGuid}:
+    summary: Expense Category management API
+    parameters:
+      - name: expenseCategoryGuid
+        in: path
+        required: true
+        description: Expense Category Guid
+        schema:
+          type: string
+    get:
+      summary: Get specific expense category
+      operationId: getExpenseCategoryById
+      tags:
+        - ExpenseCategory
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpenseCategory'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '404':
+          $ref: '#/components/responses/NotFoundServerError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      
+
+  /api/v1/window/{windowGuid}:
+    summary: Window management by guid
+    parameters:
+      - name: windowGuid
+        in: path
+        required: true
+        description: Window global ID
+        schema:
+          type: string
+    get:
+      summary: 'Get a window by guid'
+      operationId: getWindowByGuid
+      tags:
+        - Window
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpenseWindow'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '404':
+          $ref: '#/components/responses/NotFoundServerError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/window/{windowGuid}/variable-expense:
+    summary: Variable Expense Management API
+    post:
+      summary: Create variable expense on window
+      operationId: createVariableExpense
+      tags:
+        - VariableExpense
+      parameters:
+        - name: windowGuid
+          in: path
+          required: true
+          description: Guid of window to create expense in
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VariableExpenseCreateRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VariableExpense'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '404':
+          $ref: '#/components/responses/NotFoundServerError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+
+  /api/v1/household/{householdGuid}/fixed-expense:
+    summary: Fixed expense management
+    parameters:
+      - name: householdGuid
+        in: path
+        required: true
+        description: Household GUID
+        schema:
+          type: string
+    post:
+      summary: Create new fixed expense for household
+      operationId: createFixedExpenseForHousehold
+      tags:
+        - FixedExpense
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FixedExpenseCreateRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FixedExpenseMetadata'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '404':
+          $ref: '#/components/responses/NotFoundServerError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 
 components:
   securitySchemes:
@@ -51,10 +265,21 @@ components:
       type: http
       scheme: bearer
       bearerFormat: jwt
-      
   responses:
     InternalServerError:
       description: 'Internal Server Error'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    NotFoundServerError:
+      description: 'Not Found'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    BadRequestError:
+      description: 'Bad request'
       content:
         application/json:
           schema:
@@ -74,17 +299,164 @@ components:
         - message
         - cause
 
+    # Simple domain models
+
+    AppUser:
+      type: object
+      properties:
+        familyName:
+          type: string
+        givenName:
+          type: string
+      required:
+        - familyName
+        - givenName
+
     HouseholdMetadata:
       type: object
       properties:
         guid:
-          type: integer
+          type: string
         name:
           type: string
       required:
         - guid
         - name
-        
+    
+    ExpenseWindowMetadata:
+      type: 'object'
+      properties:
+        guid:
+          type: string
+        startDate:
+          type: string
+        paidDate:
+          type: string
+      required:
+        - guid
+        - startDate
+
+    ExpenseCategoryMetadata:
+      type: object
+      properties:
+        guid:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        color:
+          type: string
+      required:
+        - guid
+        - name
+        - description
+        - color
+
+    ExpenseCategory:
+      allOf:
+        - $ref: '#/components/schemas/ExpenseCategoryMetadata'
+
+    DollarAmount:
+      type: object
+      properties:
+        dollars:
+          type: integer
+        cents:
+          type: integer
+      required:
+        - dollars
+        - cents
+
+    VariableExpenseMetadata:
+      type: object
+      properties:
+        guid:
+          type: string
+        paidOn:
+          type: string
+        description:
+          type: string
+        amount:
+          $ref: '#/components/schemas/DollarAmount'
+      required:
+        - guid
+        - paidOn
+        - description
+        - amount
+      
+    FixedExpenseMetadata:
+      type: object
+      properties:
+        guid:
+          type: string
+        description:
+          type: string
+        amount:
+          $ref: '#/components/schemas/DollarAmount'
+      required:
+        - guid
+        - description
+        - amount
+
+    # Composed objects
+    VariableExpense:
+      allOf:
+        - $ref: '#/components/schemas/VariableExpenseMetadata'
+        - type: object
+          properties:
+            paidBy:
+              $ref: '#/components/schemas/AppUser'
+            category:
+              $ref: '#/components/schemas/ExpenseCategoryMetadata'
+          required:
+            - paidBy
+    
+    FixedExpense:
+      allOf:
+        - $ref: '#/components/schemas/FixedExpenseMetadata'
+        - type: object
+          properties:
+            paidBy:
+              $ref: '#/components/schemas/AppUser'
+            category:
+              $ref: '#/components/schemas/ExpenseCategoryMetadata'
+          required:
+            - paidBy
+            - category
+
+    ExpenseWindow:
+      allOf:
+        - $ref: '#/components/schemas/ExpenseWindowMetadata'
+        - type: object
+          properties:
+            variableExpenses:
+              type: array
+              items:
+                $ref: '#/components/schemas/VariableExpense'
+            fixedExpenses:
+              type: array
+              items:
+                $ref: '#/components/schemas/FixedExpense'
+          required:
+            - variableExpenses
+            - fixedExpenses
+
+    Household:
+      allOf:
+        - $ref: '#/components/schemas/HouseholdMetadata'
+        - type: object
+          properties:
+            currentWindow:
+              $ref: '#/components/schemas/ExpenseWindow'
+            recentWindows:
+              type: array
+              items:
+                $ref: '#/components/schemas/ExpenseWindowMetadata'
+          required:
+            - currentWindow
+            - recentWindows
+
     GetHouseholdsForCurrentUserResponse:
       type: array
       items:
@@ -98,13 +470,56 @@ components:
           example: My Household
       required:
         - name
-    HouseholdCreateResponse:
+
+    VariableExpenseCreateRequest:
+      type: object
+      properties:
+        description:
+          type: string
+        paidByUserID:
+          type: string
+        amount:
+          $ref: '#/components/schemas/DollarAmount'
+        paidOn:
+          type: string
+        categoryGuid:
+          type: string
+          
+      required:
+        - description
+        - paidByUserID
+        - amount
+        - paidOn
+        - categoryGuid
+
+    FixedExpenseCreateRequest:
+      type: object
+      properties:
+        description:
+          type: string
+        amount:
+          $ref: '#/components/schemas/DollarAmount'
+        categoryGuid:
+          type: string
+        defaultPaidByUID:
+          type: string
+      required:
+        - description
+        - amount
+        - categoryGuid
+        - defaultPaidByUID
+        
+    ExpenseCategoryCreateRequest:
       type: object
       properties:
         name:
           type: string
-        guid:
-          type: integer
+        description:
+          type: string
+        color:
+          type: string
       required:
         - name
-        - guid
+        - description
+        - color
+        

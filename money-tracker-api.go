@@ -15,6 +15,7 @@ import (
 	"github.com/softwaresale/money-tracker-api/db"
 	"github.com/softwaresale/money-tracker-api/internal/apiimpl"
 	"github.com/softwaresale/money-tracker-api/internal/auth"
+	"github.com/softwaresale/money-tracker-api/internal/logging"
 )
 
 const ENV_DB_URL = "DATABASE_URL"
@@ -79,6 +80,7 @@ func main() {
 		BaseRouter: srv,
 		Middlewares: []api.MiddlewareFunc{
 			authMiddleware.RequireAuthorization(),
+			logging.HttpLoggingMiddleware(log.Logger),
 		},
 	}
 	handler := api.HandlerWithOptions(serverInterface, options)

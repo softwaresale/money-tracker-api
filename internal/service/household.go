@@ -5,12 +5,14 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/maruel/ksid"
 	"github.com/rs/zerolog/log"
 	"github.com/softwaresale/money-tracker-api/internal/apperr"
 	"github.com/softwaresale/money-tracker-api/internal/auth"
 	"github.com/softwaresale/money-tracker-api/internal/db"
 	"github.com/softwaresale/money-tracker-api/internal/db/dbgen"
 	"github.com/softwaresale/money-tracker-api/internal/domain"
+	"github.com/softwaresale/money-tracker-api/internal/ops"
 )
 
 func HouseholdGetAllForUser(ctx context.Context, conn *pgxpool.Pool, uid domain.UID) ([]domain.HouseholdMetadata, error) {
@@ -23,6 +25,60 @@ func HouseholdGetAllForUser(ctx context.Context, conn *pgxpool.Pool, uid domain.
 	}
 
 	return metadata, nil
+}
+
+func HouseholdGetMetadataByGuid(ctx context.Context, conn *pgxpool.Pool, guid ksid.ID) (*domain.HouseholdMetadata, error) {
+
+	queries := dbgen.New(conn)
+
+	metadata, err := ops.HouseholdGetMetadataByGuid(ctx, queries, guid)
+	if err != nil {
+		log.Err(err).Stringer("householdGUID", guid).Msg("failed to get household metadata")
+		return nil, apperr.Of(err).WithMsg("failed to get household metadata")
+	}
+
+	return metadata, nil
+}
+
+func HouseholdGetByGuid(ctx context.Context, conn *pgxpool.Pool, guid ksid.ID) (*domain.Household, error) {
+
+	tx, err := conn.Begin(ctx)
+	if err != nil {
+		log.Err(err).Msg("failed to begin transaction")
+		return nil, apperr.CodeBeginTx
+	}
+	defer db.SafeRollback(ctx, tx)
+
+	queries := dbgen.New(tx)
+
+	metadata, err := ops.HouseholdGetMetadataByGuid(ctx, queries, guid)
+	if err != nil {
+		log.Err(err).Stringer("householdGUID", guid).Msg("failed to get household metadata")
+		return nil, apperr.Of(err).WithMsg("failed to get household metadata")
+	}
+
+	currentWindow, err := ops.ExpenseWindowkGetUnpaidByHouseholdPK(ctx, queries, metadata.PK)
+	if err != nil {
+		log.Err(err).Stringer("householdGUID", metadata.Guid).Msg("failed to get current unpaid window for household")
+		return nil, apperr.Of(err).WithMsg("failed to get window for household")
+	}
+
+	recentWindows, err := db.ExpenseWindowGetByHouseholdPKID(ctx, queries, metadata.PK, 5)
+	if err != nil {
+		log.Err(err).Stringer("householdGUID", guid).Msg("failed to get recent expense windows for household")
+		return nil, apperr.Of(err).WithMsg("failed to get recent windows for household")
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		log.Err(err).Msg("failed to commit transaction")
+		return nil, apperr.CodeCommitTx
+	}
+
+	return &domain.Household{
+		HouseholdMetadata: *metadata,
+		CurrentWindow:     *currentWindow,
+		RecentWindows:     recentWindows,
+	}, nil
 }
 
 func HouseholdCreate(ctx context.Context, conn *pgxpool.Pool, metadata domain.HouseholdMetadata) (*domain.HouseholdMetadata, error) {

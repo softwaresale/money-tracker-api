@@ -9,7 +9,7 @@ import (
 	"context"
 )
 
-const expenseCategoryCreate = `-- name: ExpenseCategoryCreate :exec
+const expenseCategoryCreate = `-- name: ExpenseCategoryCreate :one
 INSERT INTO expense_category (guid, household_id, name, description, color)
 VALUES (
     $1,
@@ -18,6 +18,7 @@ VALUES (
     $4,
     $5
 )
+RETURNING pkid
 `
 
 type ExpenseCategoryCreateParams struct {
@@ -28,15 +29,17 @@ type ExpenseCategoryCreateParams struct {
 	Color         string
 }
 
-func (q *Queries) ExpenseCategoryCreate(ctx context.Context, arg ExpenseCategoryCreateParams) error {
-	_, err := q.db.Exec(ctx, expenseCategoryCreate,
+func (q *Queries) ExpenseCategoryCreate(ctx context.Context, arg ExpenseCategoryCreateParams) (int64, error) {
+	row := q.db.QueryRow(ctx, expenseCategoryCreate,
 		arg.Guid,
 		arg.HouseholdGuid,
 		arg.Name,
 		arg.Description,
 		arg.Color,
 	)
-	return err
+	var pkid int64
+	err := row.Scan(&pkid)
+	return pkid, err
 }
 
 const expenseCategoryDelete = `-- name: ExpenseCategoryDelete :exec
@@ -48,15 +51,16 @@ func (q *Queries) ExpenseCategoryDelete(ctx context.Context, guid int64) error {
 	return err
 }
 
-const expenseCategoryGetAllForHousehold = `-- name: ExpenseCategoryGetAllForHousehold :many
-SELECT pkid, guid, household_id, name, description, color
+const expenseCategoryGetAllForHouseholdByGuid = `-- name: ExpenseCategoryGetAllForHouseholdByGuid :many
+SELECT expense_category.pkid, expense_category.guid, expense_category.household_id, expense_category.name, expense_category.description, expense_category.color
 FROM expense_category
+INNER JOIN household ON household.pkid = expense_category.household_id
 WHERE
-    household_id = $1
+    household.guid = $1
 `
 
-func (q *Queries) ExpenseCategoryGetAllForHousehold(ctx context.Context, householdGuid int64) ([]ExpenseCategory, error) {
-	rows, err := q.db.Query(ctx, expenseCategoryGetAllForHousehold, householdGuid)
+func (q *Queries) ExpenseCategoryGetAllForHouseholdByGuid(ctx context.Context, householdGuid int64) ([]ExpenseCategory, error) {
+	rows, err := q.db.Query(ctx, expenseCategoryGetAllForHouseholdByGuid, householdGuid)
 	if err != nil {
 		return nil, err
 	}

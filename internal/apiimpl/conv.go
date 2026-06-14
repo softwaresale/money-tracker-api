@@ -1,0 +1,159 @@
+package apiimpl
+
+import (
+	"time"
+
+	"github.com/softwaresale/money-tracker-api/api"
+	"github.com/softwaresale/money-tracker-api/internal/domain"
+)
+
+func householdMetadataToApi(a *api.HouseholdMetadata, d *domain.HouseholdMetadata) *api.HouseholdMetadata {
+	if a == nil {
+		a = new(api.HouseholdMetadata)
+	}
+
+	a.Guid = d.Guid.String()
+	a.Name = d.Name
+
+	return a
+}
+
+func householdToHouseholdApi(a *api.Household, d *domain.Household) *api.Household {
+	if a == nil {
+		a = new(api.Household)
+	}
+
+	a.Guid = d.Guid.String()
+	a.Name = d.Name
+
+	expenseWindowDomainToApi(&a.CurrentWindow, &d.CurrentWindow)
+
+	a.RecentWindows = make([]api.ExpenseWindowMetadata, len(d.RecentWindows))
+	for idx := range d.RecentWindows {
+		expenseWindowMetadataToApi(&a.RecentWindows[idx], &d.RecentWindows[idx])
+	}
+
+	return a
+}
+
+func expenseWindowDomainToApi(a *api.ExpenseWindow, d *domain.ExpenseWindow) *api.ExpenseWindow {
+	if a == nil {
+		a = new(api.ExpenseWindow)
+	}
+
+	a.Guid = d.Guid.String()
+	a.StartDate = dateToString(d.StartDate)
+	a.PaidDate = nil
+	if d.PaidDate != nil {
+		*a.PaidDate = dateToString(*d.PaidDate)
+	}
+
+	a.VariableExpenses = make([]api.VariableExpense, len(d.VariableExpenses))
+	for idx := range d.VariableExpenses {
+		variableExpenseDomainToApi(&a.VariableExpenses[idx], &d.VariableExpenses[idx])
+	}
+
+	a.FixedExpenses = make([]api.FixedExpense, len(d.FixedExpenses))
+	for idx := range d.FixedExpenses {
+		fixedExpenseDomainToApi(&a.FixedExpenses[idx], &d.FixedExpenses[idx])
+	}
+
+	return a
+}
+
+func expenseWindowMetadataToApi(a *api.ExpenseWindowMetadata, d *domain.ExpenseWindowMetadata) *api.ExpenseWindowMetadata {
+	if a == nil {
+		a = new(api.ExpenseWindowMetadata)
+	}
+
+	a.Guid = d.Guid.String()
+	a.StartDate = dateToString(d.StartDate)
+	if d.PaidDate != nil {
+		*a.PaidDate = dateToString(*d.PaidDate)
+	}
+
+	return a
+}
+
+func variableExpenseDomainToApi(a *api.VariableExpense, d *domain.VariableExpense) *api.VariableExpense {
+	if a == nil {
+		a = new(api.VariableExpense)
+	}
+
+	a.Guid = d.Guid.String()
+	a.Description = d.Description
+	dollarAmountDomainToApi(&a.Amount, &d.Amount)
+	a.PaidOn = dateToString(d.PaidOn)
+	if d.Category.PK > 0 {
+		a.Category = expenseCategoryMetadataDomainToApi(a.Category, &d.Category)
+	}
+	appUserDomainToApi(&a.PaidBy, &d.CreatedBy)
+
+	return a
+}
+
+func dateToString(d time.Time) string {
+	return d.Format(time.RFC1123Z)
+}
+
+func fixedExpenseDomainToApi(a *api.FixedExpense, d *domain.FixedExpenseInstance) *api.FixedExpense {
+	if a == nil {
+		a = new(api.FixedExpense)
+	}
+
+	a.Guid = d.Guid.String()
+	a.Description = d.Description
+	expenseCategoryMetadataDomainToApi(&a.Category, &d.Category)
+	appUserDomainToApi(&a.PaidBy, &d.PaidBy)
+	dollarAmountDomainToApi(&a.Amount, &d.Amount)
+
+	return a
+}
+
+func appUserDomainToApi(a *api.AppUser, d *domain.AppUser) *api.AppUser {
+	if a == nil {
+		a = new(api.AppUser)
+	}
+
+	a.FamilyName = d.FamilyName
+	a.GivenName = d.GivenName
+
+	return a
+}
+
+func dollarAmountDomainToApi(a *api.DollarAmount, d *domain.DollarAmount) *api.DollarAmount {
+	if a == nil {
+		a = new(api.DollarAmount)
+	}
+
+	a.Dollars = d.Dollars
+	a.Cents = d.Cents
+
+	return a
+}
+
+func expenseCategoryMetadataDomainToApi(a *api.ExpenseCategoryMetadata, d *domain.ExpenseCategoryMetadata) *api.ExpenseCategoryMetadata {
+	if a == nil {
+		a = new(api.ExpenseCategoryMetadata)
+	}
+
+	a.Guid = d.Guid.String()
+	a.Name = d.Name
+	a.Description = d.Description
+	a.Color = d.Color
+
+	return a
+}
+
+func expenseCategoryDomainToApi(a *api.ExpenseCategory, d *domain.ExpenseCategory) *api.ExpenseCategory {
+	if a == nil {
+		a = new(api.ExpenseCategory)
+	}
+
+	a.Guid = d.Guid.String()
+	a.Name = d.Name
+	a.Description = d.Description
+	a.Color = d.Color
+
+	return a
+}

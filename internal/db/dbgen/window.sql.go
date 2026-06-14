@@ -104,6 +104,66 @@ func (q *Queries) ExpenseWindowGetAllByHouseholdGuid(ctx context.Context, househ
 	return items, nil
 }
 
+const expenseWindowGetAllByHouseholdPkid = `-- name: ExpenseWindowGetAllByHouseholdPkid :many
+SELECT expense_window.pkid, expense_window.guid, expense_window.household_id, expense_window.start_date, expense_window.paid_date
+FROM expense_window
+WHERE
+    expense_window.household_id = $1
+ORDER BY expense_window.start_date DESC NULLS FIRST
+LIMIT $2
+`
+
+type ExpenseWindowGetAllByHouseholdPkidParams struct {
+	HouseholdPkid int64
+	MaxCount      int32
+}
+
+func (q *Queries) ExpenseWindowGetAllByHouseholdPkid(ctx context.Context, arg ExpenseWindowGetAllByHouseholdPkidParams) ([]ExpenseWindow, error) {
+	rows, err := q.db.Query(ctx, expenseWindowGetAllByHouseholdPkid, arg.HouseholdPkid, arg.MaxCount)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ExpenseWindow
+	for rows.Next() {
+		var i ExpenseWindow
+		if err := rows.Scan(
+			&i.Pkid,
+			&i.Guid,
+			&i.HouseholdID,
+			&i.StartDate,
+			&i.PaidDate,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const expenseWindowGetByGUID = `-- name: ExpenseWindowGetByGUID :one
+SELECT pkid, guid, household_id, start_date, paid_date
+FROM expense_window
+WHERE
+    guid = $1
+`
+
+func (q *Queries) ExpenseWindowGetByGUID(ctx context.Context, guid int64) (ExpenseWindow, error) {
+	row := q.db.QueryRow(ctx, expenseWindowGetByGUID, guid)
+	var i ExpenseWindow
+	err := row.Scan(
+		&i.Pkid,
+		&i.Guid,
+		&i.HouseholdID,
+		&i.StartDate,
+		&i.PaidDate,
+	)
+	return i, err
+}
+
 const expenseWindowGetByHouseholdGuidAndDateContaining = `-- name: ExpenseWindowGetByHouseholdGuidAndDateContaining :one
 SELECT expense_window.pkid, expense_window.guid, expense_window.household_id, expense_window.start_date, expense_window.paid_date
 FROM expense_window
@@ -143,6 +203,27 @@ WHERE
 
 func (q *Queries) ExpenseWindowGetByHouseholdGuidAndUnpaid(ctx context.Context, householdGuid int64) (ExpenseWindow, error) {
 	row := q.db.QueryRow(ctx, expenseWindowGetByHouseholdGuidAndUnpaid, householdGuid)
+	var i ExpenseWindow
+	err := row.Scan(
+		&i.Pkid,
+		&i.Guid,
+		&i.HouseholdID,
+		&i.StartDate,
+		&i.PaidDate,
+	)
+	return i, err
+}
+
+const expenseWindowGetByHouseholdPkidAndUnpaid = `-- name: ExpenseWindowGetByHouseholdPkidAndUnpaid :one
+SELECT expense_window.pkid, expense_window.guid, expense_window.household_id, expense_window.start_date, expense_window.paid_date
+FROM expense_window
+WHERE
+    household_id = $1 AND
+    paid_date IS NULL
+`
+
+func (q *Queries) ExpenseWindowGetByHouseholdPkidAndUnpaid(ctx context.Context, householdPkid int64) (ExpenseWindow, error) {
+	row := q.db.QueryRow(ctx, expenseWindowGetByHouseholdPkidAndUnpaid, householdPkid)
 	var i ExpenseWindow
 	err := row.Scan(
 		&i.Pkid,

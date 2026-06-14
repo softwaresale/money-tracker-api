@@ -4,7 +4,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/softwaresale/money-tracker-api/internal/apperr"
 )
 
 func timeToDbTime(t time.Time) pgtype.Date {
@@ -28,12 +27,12 @@ func optTimeToDbTime(t *time.Time) pgtype.Date {
 	}
 }
 
-func dbTimeToTime(dbt pgtype.Date) (time.Time, error) {
+func dbTimeToTime(dbt pgtype.Date) time.Time {
 	if !dbt.Valid {
-		return time.Time{}, apperr.CodeBadDate
+		panic("got invalid time when valid date expected")
 	}
 
-	return dbt.Time, nil
+	return dbt.Time
 }
 
 func dbTimeToTimeOpt(dbt pgtype.Date) *time.Time {

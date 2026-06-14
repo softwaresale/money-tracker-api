@@ -2,8 +2,12 @@ package apiimpl
 
 import (
 	"context"
+	"errors"
+	"fmt"
 
+	"github.com/maruel/ksid"
 	"github.com/softwaresale/money-tracker-api/api"
+	"github.com/softwaresale/money-tracker-api/internal/apperr"
 	"github.com/softwaresale/money-tracker-api/internal/auth"
 	"github.com/softwaresale/money-tracker-api/internal/domain"
 	"github.com/softwaresale/money-tracker-api/internal/service"
@@ -29,7 +33,7 @@ func (a *ApiImpl) GetHouseholdsForUser(ctx context.Context, request api.GetHouse
 }
 
 // HouseholdCreate implements [api.StrictServerInterface].
-func (a *ApiImpl) HouseholdCreate(ctx context.Context, request api.HouseholdCreateRequestObject) (api.HouseholdCreateResponseObject, error) {
+func (a *ApiImpl) CreateHousehold(ctx context.Context, request api.CreateHouseholdRequestObject) (api.CreateHouseholdResponseObject, error) {
 
 	household := domain.HouseholdMetadata{
 		Name: request.Body.Name,
@@ -37,7 +41,7 @@ func (a *ApiImpl) HouseholdCreate(ctx context.Context, request api.HouseholdCrea
 
 	created, err := service.HouseholdCreate(ctx, a.db, household)
 	if err != nil {
-		return api.HouseholdCreate500JSONResponse{
+		return api.CreateHousehold500JSONResponse{
 			InternalServerErrorJSONResponse: errToInternalServerErr(err),
 		}, nil
 	}
@@ -45,16 +49,37 @@ func (a *ApiImpl) HouseholdCreate(ctx context.Context, request api.HouseholdCrea
 	var output api.HouseholdMetadata
 	householdMetadataToApi(&output, created)
 
-	return api.HouseholdCreate200JSONResponse(output), nil
+	return api.CreateHousehold200JSONResponse(output), nil
 }
 
-func householdMetadataToApi(a *api.HouseholdMetadata, d *domain.HouseholdMetadata) *api.HouseholdMetadata {
-	if a == nil {
-		a = new(api.HouseholdMetadata)
+func (a *ApiImpl) GetHouseholdByGUID(ctx context.Context, request api.GetHouseholdByGUIDRequestObject) (api.GetHouseholdByGUIDResponseObject, error) {
+
+	householdGuid, err := ksid.Parse(request.HouseholdGuid)
+	if err != nil {
+		return api.GetHouseholdByGUID400JSONResponse{
+			BadRequestErrorJSONResponse: errToBadRequestError(err),
+		}, nil
 	}
 
-	a.Guid = int(d.Guid)
-	a.Name = d.Name
+	household, err := service.HouseholdGetByGuid(ctx, a.db, householdGuid)
+	if err != nil {
+		if errors.Is(err, apperr.CodeNotFound) {
+			return api.GetHouseholdByGUID404JSONResponse{
+				NotFoundServerErrorJSONResponse: api.NotFoundServerErrorJSONResponse{
+					Cause:   "",
+					Err:     err.Error(),
+					Message: fmt.Sprintf("household %s was not found", householdGuid),
+				},
+			}, nil
+		}
 
-	return a
+		return api.GetHouseholdByGUID500JSONResponse{
+			InternalServerErrorJSONResponse: errToInternalServerErr(err),
+		}, nil
+	}
+
+	var householdMetadata api.Household
+	householdToHouseholdApi(&householdMetadata, household)
+
+	return api.GetHouseholdByGUID200JSONResponse(householdMetadata), nil
 }

@@ -21,8 +21,8 @@ type VariableExpenseMetadata struct {
 
 type VariableExpense struct {
 	VariableExpenseMetadata
-	Category  ExpenseCategory `json:"category"`
-	CreatedBy AppUser         `json:"createdBy"`
+	Category  ExpenseCategoryMetadata `json:"category"`
+	CreatedBy AppUser                 `json:"createdBy"`
 }
 
 type FixedExpenseMetadata struct {
@@ -33,6 +33,15 @@ type FixedExpenseMetadata struct {
 }
 
 type FixedExpenseInstance struct {
-	Expense FixedExpenseMetadata `json:"expense"`
-	PaidBy  AppUser              `json:"paidBy"`
+	FixedExpenseMetadata
+	Category ExpenseCategoryMetadata `json:"category"`
+	PaidBy   AppUser                 `json:"paidBy"`
+}
+
+type VariableExpenseCreateDTO struct {
+	Description  string
+	PaidByUID    UID
+	Amount       DollarAmount
+	PaidOn       time.Time
+	CategoryGUID *ksid.ID
 }

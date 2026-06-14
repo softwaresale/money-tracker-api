@@ -11,12 +11,54 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const expenseCreate = `-- name: ExpenseCreate :exec
-INSERT INTO expense (guid, paid_on, household_id, category_id, created_by, description, amount_dollars, amount_cents)
+const expenseCreateWithWindowGUID = `-- name: ExpenseCreateWithWindowGUID :one
+INSERT INTO expense (guid, paid_on, window_id, category_id, created_by, description, amount_dollars, amount_cents)
 VALUES (
     $1,
     $2,
-    (SELECT pkid FROM household        WHERE household.guid = $3),
+    (SELECT pkid FROM expense_window   WHERE expense_window.guid = $3),
+    (SELECT pkid FROM expense_category WHERE expense_category.guid = $4),
+    (SELECT pkid FROM app_user         WHERE app_user.uid = $5),
+    $6,
+    $7,
+    $8  
+)
+RETURNING pkid
+`
+
+type ExpenseCreateWithWindowGUIDParams struct {
+	ExpenseGuid   int64
+	PaidOn        pgtype.Date
+	WindowGuid    int64
+	CategoryGuid  pgtype.Int8
+	CreatedByUid  string
+	Description   string
+	AmountDollars int32
+	AmountCents   int32
+}
+
+func (q *Queries) ExpenseCreateWithWindowGUID(ctx context.Context, arg ExpenseCreateWithWindowGUIDParams) (int64, error) {
+	row := q.db.QueryRow(ctx, expenseCreateWithWindowGUID,
+		arg.ExpenseGuid,
+		arg.PaidOn,
+		arg.WindowGuid,
+		arg.CategoryGuid,
+		arg.CreatedByUid,
+		arg.Description,
+		arg.AmountDollars,
+		arg.AmountCents,
+	)
+	var pkid int64
+	err := row.Scan(&pkid)
+	return pkid, err
+}
+
+const expenseCreateWithWindowPKID = `-- name: ExpenseCreateWithWindowPKID :exec
+INSERT INTO expense (guid, paid_on, window_id, category_id, created_by, description, amount_dollars, amount_cents)
+VALUES (
+    $1,
+    $2,
+    $3,
     (SELECT pkid FROM expense_category WHERE expense_category.guid = $4),
     (SELECT pkid FROM app_user         WHERE app_user.uid = $5),
     $6,
@@ -25,10 +67,10 @@ VALUES (
 )
 `
 
-type ExpenseCreateParams struct {
+type ExpenseCreateWithWindowPKIDParams struct {
 	ExpenseGuid   int64
 	PaidOn        pgtype.Date
-	HouseholdGuid int64
+	WindowPkid    int64
 	CategoryGuid  int64
 	CreatedByUid  string
 	Description   string
@@ -36,11 +78,11 @@ type ExpenseCreateParams struct {
 	AmountCents   int32
 }
 
-func (q *Queries) ExpenseCreate(ctx context.Context, arg ExpenseCreateParams) error {
-	_, err := q.db.Exec(ctx, expenseCreate,
+func (q *Queries) ExpenseCreateWithWindowPKID(ctx context.Context, arg ExpenseCreateWithWindowPKIDParams) error {
+	_, err := q.db.Exec(ctx, expenseCreateWithWindowPKID,
 		arg.ExpenseGuid,
 		arg.PaidOn,
-		arg.HouseholdGuid,
+		arg.WindowPkid,
 		arg.CategoryGuid,
 		arg.CreatedByUid,
 		arg.Description,
@@ -137,6 +179,227 @@ func (q *Queries) ExpenseGetAllByHouseholdWithCategory(ctx context.Context, hous
 			&i.ExpenseCategory.Name,
 			&i.ExpenseCategory.Description,
 			&i.ExpenseCategory.Color,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const expenseGetAllByWindowPKIDWithCategoryAndUser = `-- name: ExpenseGetAllByWindowPKIDWithCategoryAndUser :many
+SELECT
+    expense.pkid AS expense_pkid,
+    expense.guid AS expense_guid,
+    expense.paid_on AS expense_paid_on,
+    expense.description AS expense_description,
+    expense.amount_dollars AS expense_amount_dollars,
+    expense.amount_cents AS expense_amount_cents,
+    app_user.pkid AS app_user_pkid,
+    app_user.uid AS app_user_uid,
+    app_user.family_name AS app_user_family_name,
+    app_user.given_name AS app_user_given_name,
+    expense_category.pkid AS expense_category_pkid,
+    expense_category.guid AS expense_category_guid,
+    expense_category.name AS expense_category_name,
+    expense_category.description AS expense_category_description,
+    expense_category.color AS expense_category_color
+FROM expense
+INNER JOIN app_user ON app_user.pkid = expense.created_by
+LEFT JOIN expense_category ON expense_category.pkid = expense.category_id
+WHERE
+    expense.window_id = $1
+ORDER BY paid_on DESC
+`
+
+type ExpenseGetAllByWindowPKIDWithCategoryAndUserRow struct {
+	ExpensePkid                int64
+	ExpenseGuid                int64
+	ExpensePaidOn              pgtype.Date
+	ExpenseDescription         string
+	ExpenseAmountDollars       int32
+	ExpenseAmountCents         int32
+	AppUserPkid                int64
+	AppUserUid                 string
+	AppUserFamilyName          string
+	AppUserGivenName           string
+	ExpenseCategoryPkid        pgtype.Int8
+	ExpenseCategoryGuid        pgtype.Int8
+	ExpenseCategoryName        pgtype.Text
+	ExpenseCategoryDescription pgtype.Text
+	ExpenseCategoryColor       pgtype.Text
+}
+
+func (q *Queries) ExpenseGetAllByWindowPKIDWithCategoryAndUser(ctx context.Context, windowPkid int64) ([]ExpenseGetAllByWindowPKIDWithCategoryAndUserRow, error) {
+	rows, err := q.db.Query(ctx, expenseGetAllByWindowPKIDWithCategoryAndUser, windowPkid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ExpenseGetAllByWindowPKIDWithCategoryAndUserRow
+	for rows.Next() {
+		var i ExpenseGetAllByWindowPKIDWithCategoryAndUserRow
+		if err := rows.Scan(
+			&i.ExpensePkid,
+			&i.ExpenseGuid,
+			&i.ExpensePaidOn,
+			&i.ExpenseDescription,
+			&i.ExpenseAmountDollars,
+			&i.ExpenseAmountCents,
+			&i.AppUserPkid,
+			&i.AppUserUid,
+			&i.AppUserFamilyName,
+			&i.AppUserGivenName,
+			&i.ExpenseCategoryPkid,
+			&i.ExpenseCategoryGuid,
+			&i.ExpenseCategoryName,
+			&i.ExpenseCategoryDescription,
+			&i.ExpenseCategoryColor,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const expenseGetByPKIDWithCategoryAndUser = `-- name: ExpenseGetByPKIDWithCategoryAndUser :one
+SELECT
+    expense.pkid AS expense_pkid,
+    expense.guid AS expense_guid,
+    expense.paid_on AS expense_paid_on,
+    expense.description AS expense_description,
+    expense.amount_dollars AS expense_amount_dollars,
+    expense.amount_cents AS expense_amount_cents,
+    app_user.pkid AS app_user_pkid,
+    app_user.uid AS app_user_uid,
+    app_user.family_name AS app_user_family_name,
+    app_user.given_name AS app_user_given_name,
+    expense_category.pkid AS expense_category_pkid,
+    expense_category.guid AS expense_category_guid,
+    expense_category.name AS expense_category_name,
+    expense_category.description AS expense_category_description,
+    expense_category.color AS expense_category_color
+FROM expense
+INNER JOIN app_user         ON app_user.pkid = expense.created_by
+LEFT  JOIN expense_category ON expense_category.pkid = expense.category_id
+WHERE
+    expense.pkid = $1
+`
+
+type ExpenseGetByPKIDWithCategoryAndUserRow struct {
+	ExpensePkid                int64
+	ExpenseGuid                int64
+	ExpensePaidOn              pgtype.Date
+	ExpenseDescription         string
+	ExpenseAmountDollars       int32
+	ExpenseAmountCents         int32
+	AppUserPkid                int64
+	AppUserUid                 string
+	AppUserFamilyName          string
+	AppUserGivenName           string
+	ExpenseCategoryPkid        pgtype.Int8
+	ExpenseCategoryGuid        pgtype.Int8
+	ExpenseCategoryName        pgtype.Text
+	ExpenseCategoryDescription pgtype.Text
+	ExpenseCategoryColor       pgtype.Text
+}
+
+func (q *Queries) ExpenseGetByPKIDWithCategoryAndUser(ctx context.Context, expensePkid int64) (ExpenseGetByPKIDWithCategoryAndUserRow, error) {
+	row := q.db.QueryRow(ctx, expenseGetByPKIDWithCategoryAndUser, expensePkid)
+	var i ExpenseGetByPKIDWithCategoryAndUserRow
+	err := row.Scan(
+		&i.ExpensePkid,
+		&i.ExpenseGuid,
+		&i.ExpensePaidOn,
+		&i.ExpenseDescription,
+		&i.ExpenseAmountDollars,
+		&i.ExpenseAmountCents,
+		&i.AppUserPkid,
+		&i.AppUserUid,
+		&i.AppUserFamilyName,
+		&i.AppUserGivenName,
+		&i.ExpenseCategoryPkid,
+		&i.ExpenseCategoryGuid,
+		&i.ExpenseCategoryName,
+		&i.ExpenseCategoryDescription,
+		&i.ExpenseCategoryColor,
+	)
+	return i, err
+}
+
+const fixedExpenseGetAllInstancesByWindowIdWithCategoryAndUser = `-- name: FixedExpenseGetAllInstancesByWindowIdWithCategoryAndUser :many
+SELECT
+    fixed_expense.pkid AS fixed_expense_pkid,
+    fixed_expense.guid AS fixed_expense_guid,
+    fixed_expense.description AS fixed_expense_description,
+    fixed_expense.amount_dollars AS fixed_expense_amount_dollars,
+    fixed_expense.amount_cents AS fixed_expense_amount_cents,
+    app_user.pkid AS app_user_pkid,
+    app_user.uid AS app_user_uid,
+    app_user.family_name AS app_user_family_name,
+    app_user.given_name AS app_user_given_name,
+    expense_category.pkid AS expense_category_pkid,
+    expense_category.guid AS expense_category_guid,
+    expense_category.name AS expense_category_name,
+    expense_category.description AS expense_category_description,
+    expense_category.color AS expense_category_color
+FROM fixed_expense_instance
+INNER JOIN fixed_expense    ON fixed_expense.pkid = fixed_expense_instance.fixed_expense_id
+LEFT  JOIN expense_category ON fixed_expense.category_id = expense_category.pkid
+INNER JOIN app_user         ON app_user.pkid = fixed_expense_instance.paid_by
+WHERE
+    fixed_expense_instance.window_id = $1
+ORDER BY expense_category.pkid DESC NULLS LAST
+`
+
+type FixedExpenseGetAllInstancesByWindowIdWithCategoryAndUserRow struct {
+	FixedExpensePkid           int64
+	FixedExpenseGuid           int64
+	FixedExpenseDescription    string
+	FixedExpenseAmountDollars  int32
+	FixedExpenseAmountCents    int32
+	AppUserPkid                int64
+	AppUserUid                 string
+	AppUserFamilyName          string
+	AppUserGivenName           string
+	ExpenseCategoryPkid        pgtype.Int8
+	ExpenseCategoryGuid        pgtype.Int8
+	ExpenseCategoryName        pgtype.Text
+	ExpenseCategoryDescription pgtype.Text
+	ExpenseCategoryColor       pgtype.Text
+}
+
+func (q *Queries) FixedExpenseGetAllInstancesByWindowIdWithCategoryAndUser(ctx context.Context, windowPkid int64) ([]FixedExpenseGetAllInstancesByWindowIdWithCategoryAndUserRow, error) {
+	rows, err := q.db.Query(ctx, fixedExpenseGetAllInstancesByWindowIdWithCategoryAndUser, windowPkid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []FixedExpenseGetAllInstancesByWindowIdWithCategoryAndUserRow
+	for rows.Next() {
+		var i FixedExpenseGetAllInstancesByWindowIdWithCategoryAndUserRow
+		if err := rows.Scan(
+			&i.FixedExpensePkid,
+			&i.FixedExpenseGuid,
+			&i.FixedExpenseDescription,
+			&i.FixedExpenseAmountDollars,
+			&i.FixedExpenseAmountCents,
+			&i.AppUserPkid,
+			&i.AppUserUid,
+			&i.AppUserFamilyName,
+			&i.AppUserGivenName,
+			&i.ExpenseCategoryPkid,
+			&i.ExpenseCategoryGuid,
+			&i.ExpenseCategoryName,
+			&i.ExpenseCategoryDescription,
+			&i.ExpenseCategoryColor,
 		); err != nil {
 			return nil, err
 		}
