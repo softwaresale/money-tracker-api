@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/maruel/ksid"
@@ -113,10 +112,7 @@ func HouseholdCreate(ctx context.Context, conn *pgxpool.Pool, metadata domain.Ho
 	}
 
 	// create the initial expense window
-	_, err = db.ExpenseWindowCreateWithHouseholdPK(ctx, queries, created.PK, domain.ExpenseWindowMetadata{
-		StartDate: time.Now(),
-		PaidDate:  nil,
-	})
+	_, err = ops.ExpenseWindowCreateForHouseholdPK(ctx, queries, created.PK)
 	if err != nil {
 		err = apperr.Of(err)
 		log.Err(err).Msg("failed to create initial expense window for household")

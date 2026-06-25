@@ -105,6 +105,13 @@ func ExpenseWindowGetByHouseholdPKID(ctx context.Context, querier dbgen.Querier,
 	return entities, nil
 }
 
+func ExpenseWindowInstantiateFixedExpenses(ctx context.Context, querier dbgen.Querier, householdPKID, windowPKID int64) error {
+	return querier.FixedExpenseInstantiateForWindowPKAndHouseholdPK(ctx, dbgen.FixedExpenseInstantiateForWindowPKAndHouseholdPKParams{
+		WindowPkid:    windowPKID,
+		HouseholdPkid: householdPKID,
+	})
+}
+
 func expenseWindowEntityToDomain(d *domain.ExpenseWindowMetadata, row *dbgen.ExpenseWindow) *domain.ExpenseWindowMetadata {
 	if d == nil {
 		d = new(domain.ExpenseWindowMetadata)

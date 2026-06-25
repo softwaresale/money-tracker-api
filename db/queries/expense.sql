@@ -153,3 +153,20 @@ LEFT  JOIN expense_category ON expense_category.pkid = expense.category_id
 WHERE
     expense.pkid = @expense_pkid;
 
+-- name: FixedExpenseInstantiateForWindowPKAndHouseholdPK :exec
+INSERT INTO fixed_expense_instance (fixed_expense_id, window_id, paid_by)
+SELECT fixed_expense.pkid, @window_pkid, fixed_expense.default_paid_by
+FROM fixed_expense
+WHERE
+    fixed_expense.household_id = @household_pkid;
+
+-- name: FixedExpenseInstantiateForCurrentWindowByFixedExpensePK :exec
+INSERT INTO fixed_expense_instance (fixed_expense_id, window_id, paid_by)
+SELECT fixed_expense.pkid, expense_window.pkid, fixed_expense.default_paid_by
+FROM fixed_expense
+INNER JOIN household      ON household.pkid = fixed_expense.household_id
+INNER JOIN expense_window ON expense_window.household_id = household.pkid
+WHERE
+    fixed_expense.pkid = @fixed_expense_pkid AND
+    expense_window.paid_date IS NULL;
+

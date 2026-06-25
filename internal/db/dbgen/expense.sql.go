@@ -526,3 +526,37 @@ func (q *Queries) FixedExpenseGetAllInstancesByWindowIdWithCategoryAndUser(ctx c
 	}
 	return items, nil
 }
+
+const fixedExpenseInstantiateForCurrentWindowByFixedExpensePK = `-- name: FixedExpenseInstantiateForCurrentWindowByFixedExpensePK :exec
+INSERT INTO fixed_expense_instance (fixed_expense_id, window_id, paid_by)
+SELECT fixed_expense.pkid, expense_window.pkid, fixed_expense.default_paid_by
+FROM fixed_expense
+INNER JOIN household      ON household.pkid = fixed_expense.household_id
+INNER JOIN expense_window ON expense_window.household_id = household.pkid
+WHERE
+    fixed_expense.pkid = $1 AND
+    expense_window.paid_date IS NULL
+`
+
+func (q *Queries) FixedExpenseInstantiateForCurrentWindowByFixedExpensePK(ctx context.Context, fixedExpensePkid int64) error {
+	_, err := q.db.Exec(ctx, fixedExpenseInstantiateForCurrentWindowByFixedExpensePK, fixedExpensePkid)
+	return err
+}
+
+const fixedExpenseInstantiateForWindowPKAndHouseholdPK = `-- name: FixedExpenseInstantiateForWindowPKAndHouseholdPK :exec
+INSERT INTO fixed_expense_instance (fixed_expense_id, window_id, paid_by)
+SELECT fixed_expense.pkid, $1, fixed_expense.default_paid_by
+FROM fixed_expense
+WHERE
+    fixed_expense.household_id = $2
+`
+
+type FixedExpenseInstantiateForWindowPKAndHouseholdPKParams struct {
+	WindowPkid    int64
+	HouseholdPkid int64
+}
+
+func (q *Queries) FixedExpenseInstantiateForWindowPKAndHouseholdPK(ctx context.Context, arg FixedExpenseInstantiateForWindowPKAndHouseholdPKParams) error {
+	_, err := q.db.Exec(ctx, fixedExpenseInstantiateForWindowPKAndHouseholdPK, arg.WindowPkid, arg.HouseholdPkid)
+	return err
+}

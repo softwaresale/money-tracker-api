@@ -44,12 +44,30 @@ func VariableExpenseCreateWithWindowGUID(ctx context.Context, conn *pgxpool.Pool
 
 func FixedExpenseCreateWithHouseholdGUID(ctx context.Context, conn *pgxpool.Pool, householdGUID ksid.ID, dto domain.FixedExpenseCreateDTO) (*domain.FixedExpenseMetadata, error) {
 
-	queries := dbgen.New(conn)
+	txn, err := conn.Begin(ctx)
+	if err != nil {
+		log.Err(err).Msg("failed to begin transaction")
+		return nil, apperr.CodeBeginTx
+	}
+	defer db.SafeRollback(ctx, txn)
+
+	queries := dbgen.New(txn)
 
 	fixedExpense, err := db.FixedExpenseCreateWithHouseholdGUID(ctx, queries, householdGUID, dto)
 	if err != nil {
 		log.Err(err).Stringer("householdGUID", householdGUID).Msg("failed to create fixed expense for household")
 		return nil, apperr.Of(err).WithMsg("failed to create fixed expense for household")
+	}
+
+	err = db.FixedExpenseInstantiateForCurrentWindowByFixedExpensePKID(ctx, queries, fixedExpense.PK)
+	if err != nil {
+		log.Err(err).Stringer("householdGUID", householdGUID).Msg("failed to instantiate newly created fixed expense")
+		return nil, apperr.Of(err).WithMsg("failed to instantiate fixed expense for current expense window")
+	}
+
+	if err = txn.Commit(ctx); err != nil {
+		log.Err(err).Msg("failed to commit transaction")
+		return nil, apperr.CodeCommitTx
 	}
 
 	return fixedExpense, nil

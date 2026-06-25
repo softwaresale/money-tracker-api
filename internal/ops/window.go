@@ -2,13 +2,37 @@ package ops
 
 import (
 	"context"
+	"time"
 
 	"github.com/maruel/ksid"
+	"github.com/rs/zerolog/log"
 	"github.com/softwaresale/money-tracker-api/internal/apperr"
 	"github.com/softwaresale/money-tracker-api/internal/db"
 	"github.com/softwaresale/money-tracker-api/internal/db/dbgen"
 	"github.com/softwaresale/money-tracker-api/internal/domain"
 )
+
+func ExpenseWindowCreateForHouseholdPK(ctx context.Context, querier dbgen.Querier, householdPK int64) (*domain.ExpenseWindowMetadata, error) {
+
+	// create the expense window
+	expenseWindowMetadata, err := db.ExpenseWindowCreateWithHouseholdPK(ctx, querier, householdPK, domain.ExpenseWindowMetadata{
+		StartDate: time.Now(),
+		PaidDate:  nil,
+	})
+	if err != nil {
+		log.Err(err).Msg("failed to create expense window for household")
+		return nil, apperr.Of(err).WithMsg("failed to create expense window for household")
+	}
+
+	// instantiate fixed expenses into this window
+	err = db.ExpenseWindowInstantiateFixedExpenses(ctx, querier, householdPK, expenseWindowMetadata.PK)
+	if err != nil {
+		log.Err(err).Msg("failed to instantiate fixed expenses for window")
+		return nil, apperr.Of(err).WithMsg("failed to instantiate fixed expenses for window")
+	}
+
+	return expenseWindowMetadata, nil
+}
 
 func ExpenseWindowkGetUnpaidByHouseholdPK(ctx context.Context, querier dbgen.Querier, householdPK int64) (*domain.ExpenseWindow, error) {
 

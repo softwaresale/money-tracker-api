@@ -212,6 +212,10 @@ func VariableExpenseGetByPKID(ctx context.Context, querier dbgen.Querier, pkid i
 	return &expense, nil
 }
 
+func FixedExpenseInstantiateForCurrentWindowByFixedExpensePKID(ctx context.Context, querier dbgen.Querier, fixedExpensePKID int64) error {
+	return querier.FixedExpenseInstantiateForCurrentWindowByFixedExpensePK(ctx, fixedExpensePKID)
+}
+
 func variableExpenseEntityToDomain(d *domain.VariableExpenseMetadata, row *dbgen.Expense) *domain.VariableExpenseMetadata {
 	if d == nil {
 		d = new(domain.VariableExpenseMetadata)

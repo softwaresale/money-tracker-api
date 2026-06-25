@@ -33,6 +33,8 @@ type Querier interface {
 	FixedExpenseCreateWithHouseholdGUID(ctx context.Context, arg FixedExpenseCreateWithHouseholdGUIDParams) (int64, error)
 	FixedExpenseGetAllByHouseholdGUIDWithCategoryAndDefaultUser(ctx context.Context, householdGuid int64) ([]FixedExpenseGetAllByHouseholdGUIDWithCategoryAndDefaultUserRow, error)
 	FixedExpenseGetAllInstancesByWindowIdWithCategoryAndUser(ctx context.Context, windowPkid int64) ([]FixedExpenseGetAllInstancesByWindowIdWithCategoryAndUserRow, error)
+	FixedExpenseInstantiateForCurrentWindowByFixedExpensePK(ctx context.Context, fixedExpensePkid int64) error
+	FixedExpenseInstantiateForWindowPKAndHouseholdPK(ctx context.Context, arg FixedExpenseInstantiateForWindowPKAndHouseholdPKParams) error
 	HouseholdCreate(ctx context.Context, arg HouseholdCreateParams) (Household, error)
 	HouseholdDeleteByGuid(ctx context.Context, guid int64) error
 	HouseholdGetAllByUserID(ctx context.Context, userID string) ([]Household, error)
