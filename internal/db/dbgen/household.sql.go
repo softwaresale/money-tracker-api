@@ -67,6 +67,73 @@ func (q *Queries) HouseholdGetAllByUserID(ctx context.Context, userID string) ([
 	return items, nil
 }
 
+const householdGetAllMembersByHouseholdGuid = `-- name: HouseholdGetAllMembersByHouseholdGuid :many
+SELECT app_user.pkid, app_user.uid, app_user.family_name, app_user.given_name
+FROM household_members
+INNER JOIN household ON household.pkid = household_members.household_id
+INNER JOIN app_user ON app_user.pkid = household_members.user_id
+WHERE
+    household.guid = $1
+`
+
+func (q *Queries) HouseholdGetAllMembersByHouseholdGuid(ctx context.Context, householdGuid int64) ([]AppUser, error) {
+	rows, err := q.db.Query(ctx, householdGetAllMembersByHouseholdGuid, householdGuid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AppUser
+	for rows.Next() {
+		var i AppUser
+		if err := rows.Scan(
+			&i.Pkid,
+			&i.Uid,
+			&i.FamilyName,
+			&i.GivenName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const householdGetAllMembersByHouseholdPkid = `-- name: HouseholdGetAllMembersByHouseholdPkid :many
+SELECT app_user.pkid, app_user.uid, app_user.family_name, app_user.given_name
+FROM household_members
+INNER JOIN app_user ON app_user.pkid = household_members.user_id
+WHERE
+    household_members.household_id = $1
+`
+
+func (q *Queries) HouseholdGetAllMembersByHouseholdPkid(ctx context.Context, householdPkid int64) ([]AppUser, error) {
+	rows, err := q.db.Query(ctx, householdGetAllMembersByHouseholdPkid, householdPkid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AppUser
+	for rows.Next() {
+		var i AppUser
+		if err := rows.Scan(
+			&i.Pkid,
+			&i.Uid,
+			&i.FamilyName,
+			&i.GivenName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const householdGetByGuid = `-- name: HouseholdGetByGuid :one
 SELECT pkid, guid, name
 FROM household

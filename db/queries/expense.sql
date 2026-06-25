@@ -26,6 +26,19 @@ VALUES (
 )
 RETURNING pkid;
 
+-- name: FixedExpenseCreateWithHouseholdGUID :one
+INSERT INTO fixed_expense (guid, household_id, category_id, description, default_paid_by, amount_dollars, amount_cents)
+VALUES (
+    @guid,
+    (SELECT pkid FROM household WHERE household.guid = @household_guid),
+    (SELECT pkid FROM expense_category WHERE expense_category.guid = @category_guid),
+    @description,
+    (SELECT pkid FROM app_user WHERE app_user.uid = @default_paid_by_uid),
+    @amount_dollars,
+    @amount_cents
+)
+RETURNING pkid;
+
 -- name: ExpenseDelete :exec
 DELETE FROM expense
 WHERE guid = @guid;
@@ -68,6 +81,30 @@ LEFT JOIN expense_category ON expense_category.pkid = expense.category_id
 WHERE
     expense.window_id = @window_pkid
 ORDER BY paid_on DESC;
+
+-- name: FixedExpenseGetAllByHouseholdGUIDWithCategoryAndDefaultUser :many
+SELECT
+    fixed_expense.pkid AS fixed_expense_pkid,
+    fixed_expense.guid AS fixed_expense_guid,
+    fixed_expense.description AS fixed_expense_description,
+    fixed_expense.amount_dollars AS fixed_expense_amount_dollars,
+    fixed_expense.amount_cents AS fixed_expense_amount_cents,
+    app_user.pkid AS app_user_pkid,
+    app_user.uid AS app_user_uid,
+    app_user.family_name AS app_user_family_name,
+    app_user.given_name AS app_user_given_name,
+    expense_category.pkid AS expense_category_pkid,
+    expense_category.guid AS expense_category_guid,
+    expense_category.name AS expense_category_name,
+    expense_category.description AS expense_category_description,
+    expense_category.color AS expense_category_color
+FROM fixed_expense
+LEFT  JOIN expense_category ON fixed_expense.category_id = expense_category.pkid
+INNER JOIN app_user         ON app_user.pkid = fixed_expense.default_paid_by
+INNER JOIN household        ON household.pkid = fixed_expense.household_id
+WHERE
+    household.guid = @household_guid
+ORDER BY expense_category.pkid DESC NULLS LAST; 
 
 -- name: FixedExpenseGetAllInstancesByWindowIdWithCategoryAndUser :many
 SELECT

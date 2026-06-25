@@ -334,6 +334,122 @@ func (q *Queries) ExpenseGetByPKIDWithCategoryAndUser(ctx context.Context, expen
 	return i, err
 }
 
+const fixedExpenseCreateWithHouseholdGUID = `-- name: FixedExpenseCreateWithHouseholdGUID :one
+INSERT INTO fixed_expense (guid, household_id, category_id, description, default_paid_by, amount_dollars, amount_cents)
+VALUES (
+    $1,
+    (SELECT pkid FROM household WHERE household.guid = $2),
+    (SELECT pkid FROM expense_category WHERE expense_category.guid = $3),
+    $4,
+    (SELECT pkid FROM app_user WHERE app_user.uid = $5),
+    $6,
+    $7
+)
+RETURNING pkid
+`
+
+type FixedExpenseCreateWithHouseholdGUIDParams struct {
+	Guid             int64
+	HouseholdGuid    int64
+	CategoryGuid     int64
+	Description      string
+	DefaultPaidByUid string
+	AmountDollars    int32
+	AmountCents      int32
+}
+
+func (q *Queries) FixedExpenseCreateWithHouseholdGUID(ctx context.Context, arg FixedExpenseCreateWithHouseholdGUIDParams) (int64, error) {
+	row := q.db.QueryRow(ctx, fixedExpenseCreateWithHouseholdGUID,
+		arg.Guid,
+		arg.HouseholdGuid,
+		arg.CategoryGuid,
+		arg.Description,
+		arg.DefaultPaidByUid,
+		arg.AmountDollars,
+		arg.AmountCents,
+	)
+	var pkid int64
+	err := row.Scan(&pkid)
+	return pkid, err
+}
+
+const fixedExpenseGetAllByHouseholdGUIDWithCategoryAndDefaultUser = `-- name: FixedExpenseGetAllByHouseholdGUIDWithCategoryAndDefaultUser :many
+SELECT
+    fixed_expense.pkid AS fixed_expense_pkid,
+    fixed_expense.guid AS fixed_expense_guid,
+    fixed_expense.description AS fixed_expense_description,
+    fixed_expense.amount_dollars AS fixed_expense_amount_dollars,
+    fixed_expense.amount_cents AS fixed_expense_amount_cents,
+    app_user.pkid AS app_user_pkid,
+    app_user.uid AS app_user_uid,
+    app_user.family_name AS app_user_family_name,
+    app_user.given_name AS app_user_given_name,
+    expense_category.pkid AS expense_category_pkid,
+    expense_category.guid AS expense_category_guid,
+    expense_category.name AS expense_category_name,
+    expense_category.description AS expense_category_description,
+    expense_category.color AS expense_category_color
+FROM fixed_expense
+LEFT  JOIN expense_category ON fixed_expense.category_id = expense_category.pkid
+INNER JOIN app_user         ON app_user.pkid = fixed_expense.default_paid_by
+INNER JOIN household        ON household.pkid = fixed_expense.household_id
+WHERE
+    household.guid = $1
+ORDER BY expense_category.pkid DESC NULLS LAST
+`
+
+type FixedExpenseGetAllByHouseholdGUIDWithCategoryAndDefaultUserRow struct {
+	FixedExpensePkid           int64
+	FixedExpenseGuid           int64
+	FixedExpenseDescription    string
+	FixedExpenseAmountDollars  int32
+	FixedExpenseAmountCents    int32
+	AppUserPkid                int64
+	AppUserUid                 string
+	AppUserFamilyName          string
+	AppUserGivenName           string
+	ExpenseCategoryPkid        pgtype.Int8
+	ExpenseCategoryGuid        pgtype.Int8
+	ExpenseCategoryName        pgtype.Text
+	ExpenseCategoryDescription pgtype.Text
+	ExpenseCategoryColor       pgtype.Text
+}
+
+func (q *Queries) FixedExpenseGetAllByHouseholdGUIDWithCategoryAndDefaultUser(ctx context.Context, householdGuid int64) ([]FixedExpenseGetAllByHouseholdGUIDWithCategoryAndDefaultUserRow, error) {
+	rows, err := q.db.Query(ctx, fixedExpenseGetAllByHouseholdGUIDWithCategoryAndDefaultUser, householdGuid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []FixedExpenseGetAllByHouseholdGUIDWithCategoryAndDefaultUserRow
+	for rows.Next() {
+		var i FixedExpenseGetAllByHouseholdGUIDWithCategoryAndDefaultUserRow
+		if err := rows.Scan(
+			&i.FixedExpensePkid,
+			&i.FixedExpenseGuid,
+			&i.FixedExpenseDescription,
+			&i.FixedExpenseAmountDollars,
+			&i.FixedExpenseAmountCents,
+			&i.AppUserPkid,
+			&i.AppUserUid,
+			&i.AppUserFamilyName,
+			&i.AppUserGivenName,
+			&i.ExpenseCategoryPkid,
+			&i.ExpenseCategoryGuid,
+			&i.ExpenseCategoryName,
+			&i.ExpenseCategoryDescription,
+			&i.ExpenseCategoryColor,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const fixedExpenseGetAllInstancesByWindowIdWithCategoryAndUser = `-- name: FixedExpenseGetAllInstancesByWindowIdWithCategoryAndUser :many
 SELECT
     fixed_expense.pkid AS fixed_expense_pkid,

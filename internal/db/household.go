@@ -66,6 +66,20 @@ func HouseholdGetAllByUserID(ctx context.Context, querier dbgen.Querier, uid dom
 	return households, nil
 }
 
+func HouseholdGetMembersByGuid(ctx context.Context, querier dbgen.Querier, householdGUID ksid.ID) ([]domain.AppUser, error) {
+	rows, err := querier.HouseholdGetAllMembersByHouseholdGuid(ctx, ksidGuidToDbGuid(householdGUID))
+	if err != nil {
+		return nil, err
+	}
+
+	members := make([]domain.AppUser, len(rows))
+	for idx := range rows {
+		appUserEntityToDomain(&members[idx], &rows[idx])
+	}
+
+	return members, nil
+}
+
 func householdEntityToDomain(d *domain.HouseholdMetadata, row *dbgen.Household) *domain.HouseholdMetadata {
 	if d == nil {
 		d = new(domain.HouseholdMetadata)

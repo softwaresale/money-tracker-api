@@ -60,7 +60,7 @@ func expenseWindowGetExpensesForWindowPK(ctx context.Context, querier dbgen.Quer
 		return nil, nil, apperr.Of(err).WithMsg("failed to load variable expenses for window")
 	}
 
-	fixedExpenses, err := db.FixedExpensesGetAllByWindowWithCategoryAndUser(ctx, querier, windowPK)
+	fixedExpenses, err := db.FixedExpensesGetAllInstancesByWindowWithCategoryAndUser(ctx, querier, windowPK)
 	if err != nil {
 		return nil, nil, apperr.Of(err).WithMsg("failed to load fixed expenses for window")
 	}

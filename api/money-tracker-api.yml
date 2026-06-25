@@ -77,6 +77,37 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+  /api/v1/household/{householdGuid}/members:
+    summary: Household members management
+    parameters:
+      - name: householdGuid
+        in: path
+        required: true
+        description: household GUID
+        schema:
+          type: string
+    get:
+      summary: Get members for household
+      operationId: getHouseholdMembers
+      tags:
+        - Household
+
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AppUser'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '404':
+          $ref: '#/components/responses/NotFoundServerError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
   /api/v1/household/{householdGuid}/expense-category:
     summary: "Expense Category root management endpoint"
     get:
@@ -235,6 +266,26 @@ paths:
         description: Household GUID
         schema:
           type: string
+    get:
+      summary: Get all fixed expenses for household
+      operationId: getFixedExpensesForHousehold
+      tags:
+        - FixedExpense
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FixedExpense'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '404':
+          $ref: '#/components/responses/NotFoundServerError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
     post:
       summary: Create new fixed expense for household
       operationId: createFixedExpenseForHousehold
@@ -304,11 +355,14 @@ components:
     AppUser:
       type: object
       properties:
+        uid:
+          type: string
         familyName:
           type: string
         givenName:
           type: string
       required:
+        - uid
         - familyName
         - givenName
 
@@ -411,8 +465,21 @@ components:
               $ref: '#/components/schemas/ExpenseCategoryMetadata'
           required:
             - paidBy
-    
+
     FixedExpense:
+      allOf:
+        - $ref: '#/components/schemas/FixedExpenseMetadata'
+        - type: object
+          properties:
+            defaultPaidBy:
+              $ref: '#/components/schemas/AppUser'
+            category:
+              $ref: '#/components/schemas/ExpenseCategoryMetadata'
+          required:
+            - defaultPaidBy
+            - category
+    
+    FixedExpenseInstance:
       allOf:
         - $ref: '#/components/schemas/FixedExpenseMetadata'
         - type: object
@@ -437,7 +504,7 @@ components:
             fixedExpenses:
               type: array
               items:
-                $ref: '#/components/schemas/FixedExpense'
+                $ref: '#/components/schemas/FixedExpenseInstance'
           required:
             - variableExpenses
             - fixedExpenses

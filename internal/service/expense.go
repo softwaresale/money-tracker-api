@@ -41,3 +41,28 @@ func VariableExpenseCreateWithWindowGUID(ctx context.Context, conn *pgxpool.Pool
 
 	return expense, nil
 }
+
+func FixedExpenseCreateWithHouseholdGUID(ctx context.Context, conn *pgxpool.Pool, householdGUID ksid.ID, dto domain.FixedExpenseCreateDTO) (*domain.FixedExpenseMetadata, error) {
+
+	queries := dbgen.New(conn)
+
+	fixedExpense, err := db.FixedExpenseCreateWithHouseholdGUID(ctx, queries, householdGUID, dto)
+	if err != nil {
+		log.Err(err).Stringer("householdGUID", householdGUID).Msg("failed to create fixed expense for household")
+		return nil, apperr.Of(err).WithMsg("failed to create fixed expense for household")
+	}
+
+	return fixedExpense, nil
+}
+
+func FixedExpenseGetAllByHouseholdGUID(ctx context.Context, conn *pgxpool.Pool, householdGUID ksid.ID) ([]domain.FixedExpense, error) {
+	queries := dbgen.New(conn)
+
+	fixedExpenses, err := db.FixedExpenseGetAllMetadataByHouseholdGUIDWithCategoryAndUser(ctx, queries, householdGUID)
+	if err != nil {
+		log.Err(err).Stringer("householdGUID", householdGUID).Msg("failed to retrieve fixed expenses for household")
+		return nil, apperr.Of(err).WithMsg("failed to retrieve fixed expenses for households")
+	}
+
+	return fixedExpenses, nil
+}

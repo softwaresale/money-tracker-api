@@ -30,10 +30,14 @@ type Querier interface {
 	ExpenseWindowGetByHouseholdGuidAndUnpaid(ctx context.Context, householdGuid int64) (ExpenseWindow, error)
 	ExpenseWindowGetByHouseholdPkidAndUnpaid(ctx context.Context, householdPkid int64) (ExpenseWindow, error)
 	ExpenseWindowUpdate(ctx context.Context, arg ExpenseWindowUpdateParams) error
+	FixedExpenseCreateWithHouseholdGUID(ctx context.Context, arg FixedExpenseCreateWithHouseholdGUIDParams) (int64, error)
+	FixedExpenseGetAllByHouseholdGUIDWithCategoryAndDefaultUser(ctx context.Context, householdGuid int64) ([]FixedExpenseGetAllByHouseholdGUIDWithCategoryAndDefaultUserRow, error)
 	FixedExpenseGetAllInstancesByWindowIdWithCategoryAndUser(ctx context.Context, windowPkid int64) ([]FixedExpenseGetAllInstancesByWindowIdWithCategoryAndUserRow, error)
 	HouseholdCreate(ctx context.Context, arg HouseholdCreateParams) (Household, error)
 	HouseholdDeleteByGuid(ctx context.Context, guid int64) error
 	HouseholdGetAllByUserID(ctx context.Context, userID string) ([]Household, error)
+	HouseholdGetAllMembersByHouseholdGuid(ctx context.Context, householdGuid int64) ([]AppUser, error)
+	HouseholdGetAllMembersByHouseholdPkid(ctx context.Context, householdPkid int64) ([]AppUser, error)
 	HouseholdGetByGuid(ctx context.Context, guid int64) (Household, error)
 	HouseholdMemberCreate(ctx context.Context, arg HouseholdMemberCreateParams) error
 	HouseholdUpdateByGuid(ctx context.Context, arg HouseholdUpdateByGuidParams) error

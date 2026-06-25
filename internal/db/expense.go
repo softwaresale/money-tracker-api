@@ -47,7 +47,43 @@ func VariableExpenseGetAllByWindowPKIDWithCategoryAndUser(ctx context.Context, q
 	return expenses, nil
 }
 
-func FixedExpensesGetAllByWindowWithCategoryAndUser(ctx context.Context, querier dbgen.Querier, windowPKID int64) ([]domain.FixedExpenseInstance, error) {
+func FixedExpenseGetAllMetadataByHouseholdGUIDWithCategoryAndUser(ctx context.Context, querier dbgen.Querier, householdGUID ksid.ID) ([]domain.FixedExpense, error) {
+	rows, err := querier.FixedExpenseGetAllByHouseholdGUIDWithCategoryAndDefaultUser(ctx, ksidGuidToDbGuid(householdGUID))
+	if err != nil {
+		return nil, err
+	}
+
+	expenses := make([]domain.FixedExpense, len(rows))
+	for idx := range rows {
+		row := &rows[idx]
+		expense := &expenses[idx]
+
+		expense.PK = row.FixedExpensePkid
+		expense.Guid = dbGuidToKsidGuid(int64(row.FixedExpenseGuid))
+		expense.Description = row.FixedExpenseDescription
+		expense.Amount.Dollars = int(row.FixedExpenseAmountDollars)
+		expense.Amount.Cents = int(row.FixedExpenseAmountCents)
+		expense.DefaultPaidBy = domain.AppUser{
+			PK:         row.AppUserPkid,
+			UID:        domain.UID(row.AppUserUid),
+			FamilyName: row.AppUserFamilyName,
+			GivenName:  row.AppUserGivenName,
+		}
+		if row.ExpenseCategoryPkid.Valid {
+			expense.Category = domain.ExpenseCategoryMetadata{
+				PK:          row.ExpenseCategoryPkid.Int64,
+				Guid:        dbGuidToKsidGuid(row.ExpenseCategoryGuid.Int64),
+				Name:        row.ExpenseCategoryName.String,
+				Description: row.ExpenseCategoryDescription.String,
+				Color:       row.ExpenseCategoryColor.String,
+			}
+		}
+	}
+
+	return expenses, nil
+}
+
+func FixedExpensesGetAllInstancesByWindowWithCategoryAndUser(ctx context.Context, querier dbgen.Querier, windowPKID int64) ([]domain.FixedExpenseInstance, error) {
 	rows, err := querier.FixedExpenseGetAllInstancesByWindowIdWithCategoryAndUser(ctx, windowPKID)
 	if err != nil {
 		return nil, err
@@ -114,6 +150,31 @@ func VariableExpenseCreateWithWindowGUID(ctx context.Context, querier dbgen.Quer
 		PK:          pkid,
 		Guid:        expenseGUID,
 		PaidOn:      dto.PaidOn,
+		Description: dto.Description,
+		Amount:      dto.Amount,
+	}, nil
+}
+
+func FixedExpenseCreateWithHouseholdGUID(ctx context.Context, querier dbgen.Querier, householdGUID ksid.ID, dto domain.FixedExpenseCreateDTO) (*domain.FixedExpenseMetadata, error) {
+
+	expenseGUID := ksid.NewID()
+
+	pkid, err := querier.FixedExpenseCreateWithHouseholdGUID(ctx, dbgen.FixedExpenseCreateWithHouseholdGUIDParams{
+		Guid:             ksidGuidToDbGuid(expenseGUID),
+		HouseholdGuid:    ksidGuidToDbGuid(householdGUID),
+		CategoryGuid:     ksidGuidToDbGuid(dto.CategoryGUID),
+		Description:      dto.Description,
+		DefaultPaidByUid: string(dto.DefaultPaidByUID),
+		AmountDollars:    int32(dto.Amount.Dollars),
+		AmountCents:      int32(dto.Amount.Cents),
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &domain.FixedExpenseMetadata{
+		PK:          pkid,
+		Guid:        expenseGUID,
 		Description: dto.Description,
 		Amount:      dto.Amount,
 	}, nil

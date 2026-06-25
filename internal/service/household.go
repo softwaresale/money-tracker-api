@@ -130,3 +130,16 @@ func HouseholdCreate(ctx context.Context, conn *pgxpool.Pool, metadata domain.Ho
 
 	return created, nil
 }
+
+func HouseholdGetMembersByGuid(ctx context.Context, conn *pgxpool.Pool, householdGUID ksid.ID) ([]domain.AppUser, error) {
+
+	queries := dbgen.New(conn)
+
+	members, err := db.HouseholdGetMembersByGuid(ctx, queries, householdGUID)
+	if err != nil {
+		log.Err(err).Stringer("householdGUID", householdGUID).Msg("failed to get members for household")
+		return nil, apperr.Of(err).WithMsg("failed to get household members")
+	}
+
+	return members, nil
+}

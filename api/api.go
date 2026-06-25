@@ -32,6 +32,7 @@ type ApiError struct {
 type AppUser struct {
 	FamilyName string `json:"familyName"`
 	GivenName  string `json:"givenName"`
+	Uid        string `json:"uid"`
 }
 
 // DollarAmount defines model for DollarAmount.
@@ -60,11 +61,11 @@ type ExpenseCategoryMetadata struct {
 
 // ExpenseWindow defines model for ExpenseWindow.
 type ExpenseWindow struct {
-	FixedExpenses    []FixedExpense    `json:"fixedExpenses"`
-	Guid             string            `json:"guid"`
-	PaidDate         *string           `json:"paidDate,omitempty"`
-	StartDate        string            `json:"startDate"`
-	VariableExpenses []VariableExpense `json:"variableExpenses"`
+	FixedExpenses    []FixedExpenseInstance `json:"fixedExpenses"`
+	Guid             string                 `json:"guid"`
+	PaidDate         *string                `json:"paidDate,omitempty"`
+	StartDate        string                 `json:"startDate"`
+	VariableExpenses []VariableExpense      `json:"variableExpenses"`
 }
 
 // ExpenseWindowMetadata defines model for ExpenseWindowMetadata.
@@ -76,11 +77,11 @@ type ExpenseWindowMetadata struct {
 
 // FixedExpense defines model for FixedExpense.
 type FixedExpense struct {
-	Amount      DollarAmount            `json:"amount"`
-	Category    ExpenseCategoryMetadata `json:"category"`
-	Description string                  `json:"description"`
-	Guid        string                  `json:"guid"`
-	PaidBy      AppUser                 `json:"paidBy"`
+	Amount        DollarAmount            `json:"amount"`
+	Category      ExpenseCategoryMetadata `json:"category"`
+	DefaultPaidBy AppUser                 `json:"defaultPaidBy"`
+	Description   string                  `json:"description"`
+	Guid          string                  `json:"guid"`
 }
 
 // FixedExpenseCreateRequest defines model for FixedExpenseCreateRequest.
@@ -89,6 +90,15 @@ type FixedExpenseCreateRequest struct {
 	CategoryGuid     string       `json:"categoryGuid"`
 	DefaultPaidByUID string       `json:"defaultPaidByUID"`
 	Description      string       `json:"description"`
+}
+
+// FixedExpenseInstance defines model for FixedExpenseInstance.
+type FixedExpenseInstance struct {
+	Amount      DollarAmount            `json:"amount"`
+	Category    ExpenseCategoryMetadata `json:"category"`
+	Description string                  `json:"description"`
+	Guid        string                  `json:"guid"`
+	PaidBy      AppUser                 `json:"paidBy"`
 }
 
 // FixedExpenseMetadata defines model for FixedExpenseMetadata.
@@ -191,9 +201,15 @@ type ServerInterface interface {
 	// Create a new expense category
 	// (POST /api/v1/household/{householdGuid}/expense-category)
 	CreateExpenseCategoryForHousehold(w http.ResponseWriter, r *http.Request, householdGuid string)
+	// Get all fixed expenses for household
+	// (GET /api/v1/household/{householdGuid}/fixed-expense)
+	GetFixedExpensesForHousehold(w http.ResponseWriter, r *http.Request, householdGuid string)
 	// Create new fixed expense for household
 	// (POST /api/v1/household/{householdGuid}/fixed-expense)
 	CreateFixedExpenseForHousehold(w http.ResponseWriter, r *http.Request, householdGuid string)
+	// Get members for household
+	// (GET /api/v1/household/{householdGuid}/members)
+	GetHouseholdMembers(w http.ResponseWriter, r *http.Request, householdGuid string)
 	// Get a window by guid
 	// (GET /api/v1/window/{windowGuid})
 	GetWindowByGuid(w http.ResponseWriter, r *http.Request, windowGuid string)
@@ -379,6 +395,38 @@ func (siw *ServerInterfaceWrapper) CreateExpenseCategoryForHousehold(w http.Resp
 	handler.ServeHTTP(w, r)
 }
 
+// GetFixedExpensesForHousehold operation middleware
+func (siw *ServerInterfaceWrapper) GetFixedExpensesForHousehold(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "householdGuid" -------------
+	var householdGuid string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "householdGuid", r.PathValue("householdGuid"), &householdGuid, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "householdGuid", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerTokenScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetFixedExpensesForHousehold(w, r, householdGuid)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // CreateFixedExpenseForHousehold operation middleware
 func (siw *ServerInterfaceWrapper) CreateFixedExpenseForHousehold(w http.ResponseWriter, r *http.Request) {
 
@@ -402,6 +450,38 @@ func (siw *ServerInterfaceWrapper) CreateFixedExpenseForHousehold(w http.Respons
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateFixedExpenseForHousehold(w, r, householdGuid)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetHouseholdMembers operation middleware
+func (siw *ServerInterfaceWrapper) GetHouseholdMembers(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "householdGuid" -------------
+	var householdGuid string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "householdGuid", r.PathValue("householdGuid"), &householdGuid, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "householdGuid", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerTokenScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetHouseholdMembers(w, r, householdGuid)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -601,7 +681,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/household/{householdGuid}", wrapper.GetHouseholdByGUID)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/household/{householdGuid}/expense-category", wrapper.GetExpenseCategoriesForHousehold)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/household/{householdGuid}/expense-category", wrapper.CreateExpenseCategoryForHousehold)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/household/{householdGuid}/fixed-expense", wrapper.GetFixedExpensesForHousehold)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/household/{householdGuid}/fixed-expense", wrapper.CreateFixedExpenseForHousehold)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/household/{householdGuid}/members", wrapper.GetHouseholdMembers)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/window/{windowGuid}", wrapper.GetWindowByGuid)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/window/{windowGuid}/variable-expense", wrapper.CreateVariableExpense)
 
@@ -962,6 +1044,74 @@ func (response CreateExpenseCategoryForHousehold500JSONResponse) VisitCreateExpe
 	return err
 }
 
+type GetFixedExpensesForHouseholdRequestObject struct {
+	HouseholdGuid string `json:"householdGuid"`
+}
+
+type GetFixedExpensesForHouseholdResponseObject interface {
+	VisitGetFixedExpensesForHouseholdResponse(w http.ResponseWriter) error
+}
+
+type GetFixedExpensesForHousehold200JSONResponse []FixedExpense
+
+func (response GetFixedExpensesForHousehold200JSONResponse) VisitGetFixedExpensesForHouseholdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFixedExpensesForHousehold400JSONResponse struct{ BadRequestErrorJSONResponse }
+
+func (response GetFixedExpensesForHousehold400JSONResponse) VisitGetFixedExpensesForHouseholdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFixedExpensesForHousehold404JSONResponse struct {
+	NotFoundServerErrorJSONResponse
+}
+
+func (response GetFixedExpensesForHousehold404JSONResponse) VisitGetFixedExpensesForHouseholdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFixedExpensesForHousehold500JSONResponse struct {
+	InternalServerErrorJSONResponse
+}
+
+func (response GetFixedExpensesForHousehold500JSONResponse) VisitGetFixedExpensesForHouseholdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type CreateFixedExpenseForHouseholdRequestObject struct {
 	HouseholdGuid string `json:"householdGuid"`
 	Body          *CreateFixedExpenseForHouseholdJSONRequestBody
@@ -1020,6 +1170,74 @@ type CreateFixedExpenseForHousehold500JSONResponse struct {
 }
 
 func (response CreateFixedExpenseForHousehold500JSONResponse) VisitCreateFixedExpenseForHouseholdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHouseholdMembersRequestObject struct {
+	HouseholdGuid string `json:"householdGuid"`
+}
+
+type GetHouseholdMembersResponseObject interface {
+	VisitGetHouseholdMembersResponse(w http.ResponseWriter) error
+}
+
+type GetHouseholdMembers200JSONResponse []AppUser
+
+func (response GetHouseholdMembers200JSONResponse) VisitGetHouseholdMembersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHouseholdMembers400JSONResponse struct{ BadRequestErrorJSONResponse }
+
+func (response GetHouseholdMembers400JSONResponse) VisitGetHouseholdMembersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHouseholdMembers404JSONResponse struct {
+	NotFoundServerErrorJSONResponse
+}
+
+func (response GetHouseholdMembers404JSONResponse) VisitGetHouseholdMembersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHouseholdMembers500JSONResponse struct {
+	InternalServerErrorJSONResponse
+}
+
+func (response GetHouseholdMembers500JSONResponse) VisitGetHouseholdMembersResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -1188,9 +1406,15 @@ type StrictServerInterface interface {
 	// Create a new expense category
 	// (POST /api/v1/household/{householdGuid}/expense-category)
 	CreateExpenseCategoryForHousehold(ctx context.Context, request CreateExpenseCategoryForHouseholdRequestObject) (CreateExpenseCategoryForHouseholdResponseObject, error)
+	// Get all fixed expenses for household
+	// (GET /api/v1/household/{householdGuid}/fixed-expense)
+	GetFixedExpensesForHousehold(ctx context.Context, request GetFixedExpensesForHouseholdRequestObject) (GetFixedExpensesForHouseholdResponseObject, error)
 	// Create new fixed expense for household
 	// (POST /api/v1/household/{householdGuid}/fixed-expense)
 	CreateFixedExpenseForHousehold(ctx context.Context, request CreateFixedExpenseForHouseholdRequestObject) (CreateFixedExpenseForHouseholdResponseObject, error)
+	// Get members for household
+	// (GET /api/v1/household/{householdGuid}/members)
+	GetHouseholdMembers(ctx context.Context, request GetHouseholdMembersRequestObject) (GetHouseholdMembersResponseObject, error)
 	// Get a window by guid
 	// (GET /api/v1/window/{windowGuid})
 	GetWindowByGuid(ctx context.Context, request GetWindowByGuidRequestObject) (GetWindowByGuidResponseObject, error)
@@ -1400,6 +1624,32 @@ func (sh *strictHandler) CreateExpenseCategoryForHousehold(w http.ResponseWriter
 	}
 }
 
+// GetFixedExpensesForHousehold operation middleware
+func (sh *strictHandler) GetFixedExpensesForHousehold(w http.ResponseWriter, r *http.Request, householdGuid string) {
+	var request GetFixedExpensesForHouseholdRequestObject
+
+	request.HouseholdGuid = householdGuid
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetFixedExpensesForHousehold(ctx, request.(GetFixedExpensesForHouseholdRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetFixedExpensesForHousehold")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetFixedExpensesForHouseholdResponseObject); ok {
+		if err := validResponse.VisitGetFixedExpensesForHouseholdResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // CreateFixedExpenseForHousehold operation middleware
 func (sh *strictHandler) CreateFixedExpenseForHousehold(w http.ResponseWriter, r *http.Request, householdGuid string) {
 	var request CreateFixedExpenseForHouseholdRequestObject
@@ -1429,6 +1679,32 @@ func (sh *strictHandler) CreateFixedExpenseForHousehold(w http.ResponseWriter, r
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateFixedExpenseForHouseholdResponseObject); ok {
 		if err := validResponse.VisitCreateFixedExpenseForHouseholdResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetHouseholdMembers operation middleware
+func (sh *strictHandler) GetHouseholdMembers(w http.ResponseWriter, r *http.Request, householdGuid string) {
+	var request GetHouseholdMembersRequestObject
+
+	request.HouseholdGuid = householdGuid
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetHouseholdMembers(ctx, request.(GetHouseholdMembersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetHouseholdMembers")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetHouseholdMembersResponseObject); ok {
+		if err := validResponse.VisitGetHouseholdMembersResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

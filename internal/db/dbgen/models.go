@@ -52,6 +52,7 @@ type FixedExpense struct {
 	DefaultPaidBy int64
 	AmountDollars int32
 	AmountCents   int32
+	HouseholdID   int64
 }
 
 type FixedExpenseInstance struct {

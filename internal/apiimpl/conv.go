@@ -53,9 +53,9 @@ func expenseWindowDomainToApi(a *api.ExpenseWindow, d *domain.ExpenseWindow) *ap
 		variableExpenseDomainToApi(&a.VariableExpenses[idx], &d.VariableExpenses[idx])
 	}
 
-	a.FixedExpenses = make([]api.FixedExpense, len(d.FixedExpenses))
+	a.FixedExpenses = make([]api.FixedExpenseInstance, len(d.FixedExpenses))
 	for idx := range d.FixedExpenses {
-		fixedExpenseDomainToApi(&a.FixedExpenses[idx], &d.FixedExpenses[idx])
+		fixedExpenseInstanceDomainToApi(&a.FixedExpenses[idx], &d.FixedExpenses[idx])
 	}
 
 	return a
@@ -96,9 +96,35 @@ func dateToString(d time.Time) string {
 	return d.Format(time.RFC1123Z)
 }
 
-func fixedExpenseDomainToApi(a *api.FixedExpense, d *domain.FixedExpenseInstance) *api.FixedExpense {
+func fixedExpenseMetadataDomainToApi(a *api.FixedExpenseMetadata, d *domain.FixedExpenseMetadata) *api.FixedExpenseMetadata {
+	if a == nil {
+		a = new(api.FixedExpenseMetadata)
+	}
+
+	a.Guid = d.Guid.String()
+	a.Description = d.Description
+	dollarAmountDomainToApi(&a.Amount, &d.Amount)
+
+	return a
+}
+
+func fixedExpenseDomainToApi(a *api.FixedExpense, d *domain.FixedExpense) *api.FixedExpense {
 	if a == nil {
 		a = new(api.FixedExpense)
+	}
+
+	a.Guid = d.Guid.String()
+	a.Description = d.Description
+	expenseCategoryMetadataDomainToApi(&a.Category, &d.Category)
+	appUserDomainToApi(&a.DefaultPaidBy, &d.DefaultPaidBy)
+	dollarAmountDomainToApi(&a.Amount, &d.Amount)
+
+	return a
+}
+
+func fixedExpenseInstanceDomainToApi(a *api.FixedExpenseInstance, d *domain.FixedExpenseInstance) *api.FixedExpenseInstance {
+	if a == nil {
+		a = new(api.FixedExpenseInstance)
 	}
 
 	a.Guid = d.Guid.String()
@@ -115,6 +141,7 @@ func appUserDomainToApi(a *api.AppUser, d *domain.AppUser) *api.AppUser {
 		a = new(api.AppUser)
 	}
 
+	a.Uid = string(d.UID)
 	a.FamilyName = d.FamilyName
 	a.GivenName = d.GivenName
 

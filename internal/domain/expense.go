@@ -32,6 +32,12 @@ type FixedExpenseMetadata struct {
 	Amount      DollarAmount `json:"amount"`
 }
 
+type FixedExpense struct {
+	FixedExpenseMetadata
+	DefaultPaidBy AppUser
+	Category      ExpenseCategoryMetadata
+}
+
 type FixedExpenseInstance struct {
 	FixedExpenseMetadata
 	Category ExpenseCategoryMetadata `json:"category"`
@@ -44,4 +50,11 @@ type VariableExpenseCreateDTO struct {
 	Amount       DollarAmount
 	PaidOn       time.Time
 	CategoryGUID *ksid.ID
+}
+
+type FixedExpenseCreateDTO struct {
+	Description      string
+	DefaultPaidByUID UID
+	Amount           DollarAmount
+	CategoryGUID     ksid.ID
 }

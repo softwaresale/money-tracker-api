@@ -83,3 +83,37 @@ func (a *ApiImpl) GetHouseholdByGUID(ctx context.Context, request api.GetHouseho
 
 	return api.GetHouseholdByGUID200JSONResponse(householdMetadata), nil
 }
+
+// GetHouseholdMembers implements [api.StrictServerInterface].
+func (a *ApiImpl) GetHouseholdMembers(ctx context.Context, request api.GetHouseholdMembersRequestObject) (api.GetHouseholdMembersResponseObject, error) {
+	householdGuid, err := ksid.Parse(request.HouseholdGuid)
+	if err != nil {
+		return api.GetHouseholdMembers400JSONResponse{
+			BadRequestErrorJSONResponse: errToBadRequestError(err),
+		}, nil
+	}
+
+	members, err := service.HouseholdGetMembersByGuid(ctx, a.db, householdGuid)
+	if err != nil {
+		if errors.Is(err, apperr.CodeNotFound) {
+			return api.GetHouseholdMembers404JSONResponse{
+				NotFoundServerErrorJSONResponse: api.NotFoundServerErrorJSONResponse{
+					Cause:   err.Error(),
+					Err:     "Household not found",
+					Message: fmt.Sprintf("household %s not found", householdGuid),
+				},
+			}, nil
+		}
+
+		return api.GetHouseholdMembers500JSONResponse{
+			InternalServerErrorJSONResponse: errToInternalServerErr(err),
+		}, nil
+	}
+
+	response := make([]api.AppUser, len(members))
+	for idx := range members {
+		appUserDomainToApi(&response[idx], &members[idx])
+	}
+
+	return api.GetHouseholdMembers200JSONResponse(response), nil
+}
