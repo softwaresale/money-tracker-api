@@ -13,12 +13,30 @@ import (
 )
 
 func ExpenseCategoryCreate(ctx context.Context, conn *pgxpool.Pool, householdGUID ksid.ID, dto domain.ExpenseCategoryCreateDTO) (*domain.ExpenseCategoryMetadata, error) {
-	queries := dbgen.New(conn)
+
+	txn, err := conn.Begin(ctx)
+	if err != nil {
+		log.Err(err).Msg("failed to begin transaction")
+		return nil, apperr.CodeBeginTx
+	}
+	defer db.SafeRollback(ctx, txn)
+
+	queries := dbgen.New(txn)
 
 	category, err := db.ExpenseCategoryCreateWithHouseholdGuid(ctx, queries, householdGUID, dto)
 	if err != nil {
 		log.Err(err).Stringer("householdGUID", householdGUID).Msg("failed to create new expense cateogry")
 		return nil, apperr.Of(err).WithMsg("failed to create expense category")
+	}
+
+	err = db.ExpenseCategoryPercentageCreateDefaultPercentagesByCategoryPKID(ctx, queries, category.PK)
+	if err != nil {
+		log.Err(err).Stringer("categoryGUID", category.Guid).Msg("failed to create default percentage categories")
+	}
+
+	if err = txn.Commit(ctx); err != nil {
+		log.Err(err).Msg("failed to commit transaction")
+		return nil, apperr.CodeCommitTx
 	}
 
 	return category, nil
@@ -54,6 +72,13 @@ func ExpenseCategoryGetByGUID(ctx context.Context, conn *pgxpool.Pool, categoryG
 		return nil, apperr.Of(err).WithMsg("failed to retrieve category metadata")
 	}
 
+	// TODO fetch percentages here
+	percentages, err := db.ExpenseCategoryPercentageGetByCategoryPKIDWithUser(ctx, queries, metadata.PK)
+	if err != nil {
+		log.Err(err).Stringer("categoryGUID", categoryGUID).Msg("failed to get pull percentages for category")
+		return nil, apperr.Of(err).WithMsg("failed to retrieve percentages")
+	}
+
 	if err = txn.Commit(ctx); err != nil {
 		log.Err(err).Msg("failed to commit transaction")
 		return nil, apperr.CodeCommitTx.CausedBy(err)
@@ -61,5 +86,6 @@ func ExpenseCategoryGetByGUID(ctx context.Context, conn *pgxpool.Pool, categoryG
 
 	return &domain.ExpenseCategory{
 		ExpenseCategoryMetadata: *metadata,
+		Percentages:             percentages,
 	}, nil
 }

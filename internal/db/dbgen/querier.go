@@ -6,13 +6,21 @@ package dbgen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Querier interface {
+	AppUserCreate(ctx context.Context, arg AppUserCreateParams) (int64, error)
+	DefaultPercentageCreateWithHouseholdPKID(ctx context.Context, arg DefaultPercentageCreateWithHouseholdPKIDParams) (pgtype.Int8, error)
 	ExpenseCategoryCreate(ctx context.Context, arg ExpenseCategoryCreateParams) (int64, error)
 	ExpenseCategoryDelete(ctx context.Context, guid int64) error
 	ExpenseCategoryGetAllForHouseholdByGuid(ctx context.Context, householdGuid int64) ([]ExpenseCategory, error)
+	ExpenseCategoryPercentageCreateDefaultByCategoryPKID(ctx context.Context, expenseCategoryPkid int64) error
+	ExpenseCategoryPercentageCreateWithCategoryGUID(ctx context.Context, arg ExpenseCategoryPercentageCreateWithCategoryGUIDParams) (pgtype.Int8, error)
+	ExpenseCategoryPercentageGetByCategoryPKIDWithUser(ctx context.Context, categoryPkid int64) ([]ExpenseCategoryPercentageGetByCategoryPKIDWithUserRow, error)
 	ExpenseCategoryUpdate(ctx context.Context, arg ExpenseCategoryUpdateParams) error
+	ExpenseCategoryUpdatePercentageByUIDAndCategoryGUID(ctx context.Context, arg ExpenseCategoryUpdatePercentageByUIDAndCategoryGUIDParams) error
 	ExpenseCategorygetByGuid(ctx context.Context, guid int64) (ExpenseCategory, error)
 	ExpenseCreateWithWindowGUID(ctx context.Context, arg ExpenseCreateWithWindowGUIDParams) (int64, error)
 	ExpenseCreateWithWindowPKID(ctx context.Context, arg ExpenseCreateWithWindowPKIDParams) error

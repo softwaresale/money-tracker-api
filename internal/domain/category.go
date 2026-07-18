@@ -12,10 +12,26 @@ type ExpenseCategoryMetadata struct {
 
 type ExpenseCategory struct {
 	ExpenseCategoryMetadata
+	Percentages []ExpenseCategoryPercentage
 }
 
 type ExpenseCategoryCreateDTO struct {
 	Name        string
 	Description string
 	Color       string
+}
+
+type ExpenseCategoryPercentage struct {
+	User       AppUser
+	Percentage float32
+}
+
+type ExpenseCategoryPercentageCreateDTO struct {
+	UID        UID
+	Percentage float32
+}
+
+type ExpenseCategoryPercentageUpdateDTO struct {
+	UID        UID
+	Percentage float32
 }

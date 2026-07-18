@@ -42,7 +42,13 @@ type DollarAmount struct {
 }
 
 // ExpenseCategory defines model for ExpenseCategory.
-type ExpenseCategory = ExpenseCategoryMetadata
+type ExpenseCategory struct {
+	Color       string                      `json:"color"`
+	Description string                      `json:"description"`
+	Guid        string                      `json:"guid"`
+	Name        string                      `json:"name"`
+	Percentages []ExpenseCategoryPercentage `json:"percentages"`
+}
 
 // ExpenseCategoryCreateRequest defines model for ExpenseCategoryCreateRequest.
 type ExpenseCategoryCreateRequest struct {
@@ -57,6 +63,12 @@ type ExpenseCategoryMetadata struct {
 	Description string `json:"description"`
 	Guid        string `json:"guid"`
 	Name        string `json:"name"`
+}
+
+// ExpenseCategoryPercentage defines model for ExpenseCategoryPercentage.
+type ExpenseCategoryPercentage struct {
+	Percentage float32 `json:"percentage"`
+	User       AppUser `json:"user"`
 }
 
 // ExpenseWindow defines model for ExpenseWindow.

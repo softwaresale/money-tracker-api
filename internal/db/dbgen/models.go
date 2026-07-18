@@ -36,6 +36,13 @@ type ExpenseCategory struct {
 	Color       string
 }
 
+type ExpenseCategoryPercentage struct {
+	Pkid       pgtype.Int8
+	CategoryID int64
+	UserID     int64
+	Percentage pgtype.Numeric
+}
+
 type ExpenseWindow struct {
 	Pkid        int64
 	Guid        int64
@@ -65,6 +72,13 @@ type Household struct {
 	Pkid int64
 	Guid int64
 	Name string
+}
+
+type HouseholdDefaultPercentage struct {
+	Pkid        pgtype.Int8
+	HouseholdID int64
+	UserID      int64
+	Percentage  pgtype.Numeric
 }
 
 type HouseholdMember struct {

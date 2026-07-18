@@ -407,9 +407,30 @@ components:
         - description
         - color
 
+    ExpenseCategoryPercentage:
+      type: object
+      properties:
+        percentage:
+          type: number
+          minimum: 0
+          maximum: 1
+        user:
+          $ref: '#/components/schemas/AppUser'
+      required:
+        - percentage
+        - user
+
     ExpenseCategory:
       allOf:
         - $ref: '#/components/schemas/ExpenseCategoryMetadata'
+        - type: object
+          properties:
+            percentages:
+              type: array
+              items:
+                $ref: '#/components/schemas/ExpenseCategoryPercentage'
+          required:
+            - percentages
 
     DollarAmount:
       type: object

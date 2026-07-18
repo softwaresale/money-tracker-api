@@ -182,5 +182,21 @@ func expenseCategoryDomainToApi(a *api.ExpenseCategory, d *domain.ExpenseCategor
 	a.Description = d.Description
 	a.Color = d.Color
 
+	a.Percentages = make([]api.ExpenseCategoryPercentage, len(d.Percentages))
+	for idx := range d.Percentages {
+		expenseCategoryPercentageDomainToApi(&a.Percentages[idx], &d.Percentages[idx])
+	}
+
+	return a
+}
+
+func expenseCategoryPercentageDomainToApi(a *api.ExpenseCategoryPercentage, d *domain.ExpenseCategoryPercentage) *api.ExpenseCategoryPercentage {
+	if a == nil {
+		a = new(api.ExpenseCategoryPercentage)
+	}
+
+	appUserDomainToApi(&a.User, &d.User)
+	a.Percentage = d.Percentage
+
 	return a
 }
