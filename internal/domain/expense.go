@@ -11,6 +11,12 @@ type DollarAmount struct {
 	Cents   int `json:"cents"`
 }
 
+func (d *DollarAmount) Normalize() {
+	centDollars := d.Cents / 100
+	d.Dollars += centDollars
+	d.Cents = d.Cents % 100
+}
+
 type VariableExpenseMetadata struct {
 	PK          int64
 	Guid        ksid.ID      `json:"guid"`

@@ -51,6 +51,14 @@ type ExpenseWindow struct {
 	PaidDate    pgtype.Date
 }
 
+type ExpenseWindowUserExpense struct {
+	ExpenseWindowPkid int64
+	UserID            int64
+	CategoryID        pgtype.Int8
+	AmountDollars     int32
+	AmountCents       int32
+}
+
 type FixedExpense struct {
 	Pkid          int64
 	Guid          int64

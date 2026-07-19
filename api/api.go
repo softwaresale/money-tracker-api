@@ -169,6 +169,32 @@ type VariableExpenseMetadata struct {
 	PaidOn      string       `json:"paidOn"`
 }
 
+// WindowSummary defines model for WindowSummary.
+type WindowSummary struct {
+	ByCategory   []WindowSummaryCategoryTotal      `json:"byCategory"`
+	ByUser       []WindowSummaryUserSpending       `json:"byUser"`
+	Total        DollarAmount                      `json:"total"`
+	UserCategory []WindowSummaryUserCategoryTotals `json:"userCategory"`
+}
+
+// WindowSummaryCategoryTotal defines model for WindowSummaryCategoryTotal.
+type WindowSummaryCategoryTotal struct {
+	Category ExpenseCategoryMetadata `json:"category"`
+	Total    DollarAmount            `json:"total"`
+}
+
+// WindowSummaryUserCategoryTotals defines model for WindowSummaryUserCategoryTotals.
+type WindowSummaryUserCategoryTotals struct {
+	Categories []WindowSummaryCategoryTotal `json:"categories"`
+	User       AppUser                      `json:"user"`
+}
+
+// WindowSummaryUserSpending defines model for WindowSummaryUserSpending.
+type WindowSummaryUserSpending struct {
+	Total DollarAmount `json:"total"`
+	User  AppUser      `json:"user"`
+}
+
 // BadRequestError defines model for BadRequestError.
 type BadRequestError = ApiError
 
@@ -225,6 +251,9 @@ type ServerInterface interface {
 	// Get a window by guid
 	// (GET /api/v1/window/{windowGuid})
 	GetWindowByGuid(w http.ResponseWriter, r *http.Request, windowGuid string)
+	// Get a window's summary
+	// (GET /api/v1/window/{windowGuid}/summary)
+	GetWindowSummaryByGuid(w http.ResponseWriter, r *http.Request, windowGuid string)
 	// Create variable expense on window
 	// (POST /api/v1/window/{windowGuid}/variable-expense)
 	CreateVariableExpense(w http.ResponseWriter, r *http.Request, windowGuid string)
@@ -535,6 +564,38 @@ func (siw *ServerInterfaceWrapper) GetWindowByGuid(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// GetWindowSummaryByGuid operation middleware
+func (siw *ServerInterfaceWrapper) GetWindowSummaryByGuid(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "windowGuid" -------------
+	var windowGuid string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "windowGuid", r.PathValue("windowGuid"), &windowGuid, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "windowGuid", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerTokenScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetWindowSummaryByGuid(w, r, windowGuid)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // CreateVariableExpense operation middleware
 func (siw *ServerInterfaceWrapper) CreateVariableExpense(w http.ResponseWriter, r *http.Request) {
 
@@ -697,6 +758,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/household/{householdGuid}/fixed-expense", wrapper.CreateFixedExpenseForHousehold)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/household/{householdGuid}/members", wrapper.GetHouseholdMembers)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/window/{windowGuid}", wrapper.GetWindowByGuid)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/window/{windowGuid}/summary", wrapper.GetWindowSummaryByGuid)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/window/{windowGuid}/variable-expense", wrapper.CreateVariableExpense)
 
 	return m
@@ -1329,6 +1391,74 @@ func (response GetWindowByGuid500JSONResponse) VisitGetWindowByGuidResponse(w ht
 	return err
 }
 
+type GetWindowSummaryByGuidRequestObject struct {
+	WindowGuid string `json:"windowGuid"`
+}
+
+type GetWindowSummaryByGuidResponseObject interface {
+	VisitGetWindowSummaryByGuidResponse(w http.ResponseWriter) error
+}
+
+type GetWindowSummaryByGuid200JSONResponse WindowSummary
+
+func (response GetWindowSummaryByGuid200JSONResponse) VisitGetWindowSummaryByGuidResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetWindowSummaryByGuid400JSONResponse struct{ BadRequestErrorJSONResponse }
+
+func (response GetWindowSummaryByGuid400JSONResponse) VisitGetWindowSummaryByGuidResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetWindowSummaryByGuid404JSONResponse struct {
+	NotFoundServerErrorJSONResponse
+}
+
+func (response GetWindowSummaryByGuid404JSONResponse) VisitGetWindowSummaryByGuidResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetWindowSummaryByGuid500JSONResponse struct {
+	InternalServerErrorJSONResponse
+}
+
+func (response GetWindowSummaryByGuid500JSONResponse) VisitGetWindowSummaryByGuidResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type CreateVariableExpenseRequestObject struct {
 	WindowGuid string `json:"windowGuid"`
 	Body       *CreateVariableExpenseJSONRequestBody
@@ -1430,6 +1560,9 @@ type StrictServerInterface interface {
 	// Get a window by guid
 	// (GET /api/v1/window/{windowGuid})
 	GetWindowByGuid(ctx context.Context, request GetWindowByGuidRequestObject) (GetWindowByGuidResponseObject, error)
+	// Get a window's summary
+	// (GET /api/v1/window/{windowGuid}/summary)
+	GetWindowSummaryByGuid(ctx context.Context, request GetWindowSummaryByGuidRequestObject) (GetWindowSummaryByGuidResponseObject, error)
 	// Create variable expense on window
 	// (POST /api/v1/window/{windowGuid}/variable-expense)
 	CreateVariableExpense(ctx context.Context, request CreateVariableExpenseRequestObject) (CreateVariableExpenseResponseObject, error)
@@ -1743,6 +1876,32 @@ func (sh *strictHandler) GetWindowByGuid(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetWindowByGuidResponseObject); ok {
 		if err := validResponse.VisitGetWindowByGuidResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetWindowSummaryByGuid operation middleware
+func (sh *strictHandler) GetWindowSummaryByGuid(w http.ResponseWriter, r *http.Request, windowGuid string) {
+	var request GetWindowSummaryByGuidRequestObject
+
+	request.WindowGuid = windowGuid
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetWindowSummaryByGuid(ctx, request.(GetWindowSummaryByGuidRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetWindowSummaryByGuid")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetWindowSummaryByGuidResponseObject); ok {
+		if err := validResponse.VisitGetWindowSummaryByGuidResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

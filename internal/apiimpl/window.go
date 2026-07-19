@@ -43,3 +43,36 @@ func (a *ApiImpl) GetWindowByGuid(ctx context.Context, request api.GetWindowByGu
 
 	return api.GetWindowByGuid200JSONResponse(result), nil
 }
+
+// GetWindowSummaryByGuid implements [api.StrictServerInterface].
+func (a *ApiImpl) GetWindowSummaryByGuid(ctx context.Context, request api.GetWindowSummaryByGuidRequestObject) (api.GetWindowSummaryByGuidResponseObject, error) {
+	windowGUID, err := ksid.Parse(request.WindowGuid)
+	if err != nil {
+		return api.GetWindowSummaryByGuid400JSONResponse{
+			BadRequestErrorJSONResponse: errToBadRequestError(err),
+		}, nil
+	}
+
+	summary, err := service.ExpenseWindowSummaryGetByWindowGUID(ctx, a.db, windowGUID)
+	if err != nil {
+		if errors.Is(err, apperr.CodeNotFound) {
+			return api.GetWindowSummaryByGuid404JSONResponse{
+				NotFoundServerErrorJSONResponse: api.NotFoundServerErrorJSONResponse{
+					Cause:   "",
+					Err:     err.Error(),
+					Message: fmt.Sprintf("window %s does not exist", windowGUID),
+				},
+			}, nil
+		}
+
+		return api.GetWindowSummaryByGuid500JSONResponse{
+			InternalServerErrorJSONResponse: errToInternalServerErr(err),
+		}, nil
+	}
+
+	var response api.WindowSummary
+
+	windowSummaryDomainToApi(&response, summary)
+
+	return api.GetWindowSummaryByGuid200JSONResponse(response), nil
+}

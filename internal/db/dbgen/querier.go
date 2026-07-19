@@ -37,7 +37,11 @@ type Querier interface {
 	ExpenseWindowGetByHouseholdGuidAndDateContaining(ctx context.Context, arg ExpenseWindowGetByHouseholdGuidAndDateContainingParams) (ExpenseWindow, error)
 	ExpenseWindowGetByHouseholdGuidAndUnpaid(ctx context.Context, householdGuid int64) (ExpenseWindow, error)
 	ExpenseWindowGetByHouseholdPkidAndUnpaid(ctx context.Context, householdPkid int64) (ExpenseWindow, error)
+	ExpenseWindowSummaryGetTotalSpendingByCategory(ctx context.Context, expenseWindowPkid int64) ([]ExpenseWindowSummaryGetTotalSpendingByCategoryRow, error)
+	ExpenseWindowSummaryGetTotalSpendingByUser(ctx context.Context, expenseWindowPkid int64) ([]ExpenseWindowSummaryGetTotalSpendingByUserRow, error)
+	ExpenseWindowSummaryGetUserSpendingByCategory(ctx context.Context, expenseWindowPkid int64) ([]ExpenseWindowSummaryGetUserSpendingByCategoryRow, error)
 	ExpenseWindowUpdate(ctx context.Context, arg ExpenseWindowUpdateParams) error
+	ExpenseWindowdSummaryTotalSpending(ctx context.Context, expenseWindowPkid int64) (ExpenseWindowdSummaryTotalSpendingRow, error)
 	FixedExpenseCreateWithHouseholdGUID(ctx context.Context, arg FixedExpenseCreateWithHouseholdGUIDParams) (int64, error)
 	FixedExpenseGetAllByHouseholdGUIDWithCategoryAndDefaultUser(ctx context.Context, householdGuid int64) ([]FixedExpenseGetAllByHouseholdGUIDWithCategoryAndDefaultUserRow, error)
 	FixedExpenseGetAllInstancesByWindowIdWithCategoryAndUser(ctx context.Context, windowPkid int64) ([]FixedExpenseGetAllInstancesByWindowIdWithCategoryAndUserRow, error)

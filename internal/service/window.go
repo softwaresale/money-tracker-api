@@ -58,3 +58,32 @@ func ExpenseWindowGetByGuid(ctx context.Context, conn *pgxpool.Pool, windowGUID 
 
 	return expenseWindow, nil
 }
+
+func ExpenseWindowSummaryGetByWindowGUID(ctx context.Context, conn *pgxpool.Pool, windowGUID ksid.ID) (*domain.ExpenseWindowSummary, error) {
+	txn, err := conn.Begin(ctx)
+	if err != nil {
+		log.Err(err).Msg("failed to begin transaction")
+		return nil, apperr.CodeBeginTx
+	}
+	defer db.SafeRollback(ctx, txn)
+
+	queries := dbgen.New(txn)
+
+	expenseWindow, err := ops.ExpenseWindowGetByGUID(ctx, queries, windowGUID)
+	if err != nil {
+		log.Err(err).Stringer("windowGUID", windowGUID).Msg("failed to get expense window")
+		return nil, apperr.Of(err).WithMsg("filed to get expense window")
+	}
+
+	summary, err := db.ExpenseWindowSummaryGetByWindowPKID(ctx, queries, expenseWindow.PK)
+	if err != nil {
+		log.Err(err).Stringer("windowGUID", windowGUID).Msg("failed to derive window summary")
+		return nil, apperr.Of(err).WithMsg("failed to get window summary")
+	}
+
+	if err = txn.Commit(ctx); err != nil {
+		return nil, apperr.CodeCommitTx
+	}
+
+	return summary, nil
+}

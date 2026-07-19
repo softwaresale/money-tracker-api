@@ -223,6 +223,34 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+  /api/v1/window/{windowGuid}/summary:
+    summary: Window summary by guid
+    parameters:
+      - name: windowGuid
+        in: path
+        required: true
+        description: Window global ID
+        schema:
+          type: string
+    get:
+      summary: Get a window's summary
+      operationId: getWindowSummaryByGuid
+      tags:
+        - WindowSummary
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WindowSummary'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '404':
+          $ref: '#/components/responses/NotFoundServerError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
   /api/v1/window/{windowGuid}/variable-expense:
     summary: Variable Expense Management API
     post:
@@ -544,6 +572,65 @@ components:
           required:
             - currentWindow
             - recentWindows
+
+
+    WindowSummaryCategoryTotal:
+      type: object
+      properties:
+        category:
+          $ref: '#/components/schemas/ExpenseCategoryMetadata'
+        total:
+          $ref: '#/components/schemas/DollarAmount'
+      required:
+        - category
+        - total
+
+    WindowSummaryUserSpending:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/AppUser'
+        total:
+          $ref: '#/components/schemas/DollarAmount'
+      required:
+        - user
+        - total
+
+    WindowSummaryUserCategoryTotals:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/AppUser'
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/WindowSummaryCategoryTotal'
+      required:
+        - user
+        - categories
+
+    WindowSummary:
+      type: object
+      properties:
+        total:
+          $ref: '#/components/schemas/DollarAmount'
+        byUser:
+          type: array
+          items:
+            $ref: '#/components/schemas/WindowSummaryUserSpending'
+        byCategory:
+          type: array
+          items:
+            $ref: '#/components/schemas/WindowSummaryCategoryTotal'
+        userCategory:
+          type: array
+          items:
+            $ref: '#/components/schemas/WindowSummaryUserCategoryTotals'
+      required:
+        - total
+        - byUser
+        - byCategory
+        - userCategory
 
     GetHouseholdsForCurrentUserResponse:
       type: array

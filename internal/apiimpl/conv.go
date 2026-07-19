@@ -200,3 +200,44 @@ func expenseCategoryPercentageDomainToApi(a *api.ExpenseCategoryPercentage, d *d
 
 	return a
 }
+
+func windowSummaryDomainToApi(a *api.WindowSummary, d *domain.ExpenseWindowSummary) *api.WindowSummary {
+	if a == nil {
+		a = new(api.WindowSummary)
+	}
+
+	dollarAmountDomainToApi(&a.Total, &d.Total)
+
+	a.ByCategory = make([]api.WindowSummaryCategoryTotal, len(d.ByCategory))
+	for idx := range d.ByCategory {
+		categoryTotalDomainToApi(&a.ByCategory[idx], &d.ByCategory[idx])
+	}
+
+	a.ByUser = make([]api.WindowSummaryUserSpending, len(d.ByUser))
+	for idx := range d.ByUser {
+		appUserDomainToApi(&a.ByUser[idx].User, &d.ByUser[idx].User)
+		dollarAmountDomainToApi(&a.ByUser[idx].Total, &d.ByUser[idx].Total)
+	}
+
+	a.UserCategory = make([]api.WindowSummaryUserCategoryTotals, len(d.UserCategory))
+	for idx := range d.UserCategory {
+		appUserDomainToApi(&a.UserCategory[idx].User, &d.UserCategory[idx].User)
+		a.UserCategory[idx].Categories = make([]api.WindowSummaryCategoryTotal, len(d.UserCategory[idx].Categories))
+		for catIdx := range d.UserCategory[idx].Categories {
+			categoryTotalDomainToApi(&a.UserCategory[idx].Categories[catIdx], &d.UserCategory[idx].Categories[catIdx])
+		}
+	}
+
+	return a
+}
+
+func categoryTotalDomainToApi(a *api.WindowSummaryCategoryTotal, d *domain.CategoryTotal) *api.WindowSummaryCategoryTotal {
+	if a == nil {
+		a = new(api.WindowSummaryCategoryTotal)
+	}
+
+	expenseCategoryMetadataDomainToApi(&a.Category, &d.Category)
+	dollarAmountDomainToApi(&a.Total, &d.Total)
+
+	return a
+}
