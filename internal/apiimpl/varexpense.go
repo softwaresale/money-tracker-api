@@ -86,3 +86,33 @@ func (a *ApiImpl) CreateVariableExpense(ctx context.Context, request api.CreateV
 
 	return api.CreateVariableExpense200JSONResponse(result), nil
 }
+
+// DeleteVariableExpenseByGUID implements [api.StrictServerInterface].
+func (a *ApiImpl) DeleteVariableExpenseByGUID(ctx context.Context, request api.DeleteVariableExpenseByGUIDRequestObject) (api.DeleteVariableExpenseByGUIDResponseObject, error) {
+
+	expenseGUID, err := ksid.Parse(request.ExpenseGuid)
+	if err != nil {
+		return api.DeleteVariableExpenseByGUID400JSONResponse{
+			BadRequestErrorJSONResponse: errToBadRequestError(err),
+		}, nil
+	}
+
+	err = service.VariableExpenseDeleteByGUID(ctx, a.db, expenseGUID)
+	if err != nil {
+		if errors.Is(err, apperr.CodeNotFound) {
+			return api.DeleteVariableExpenseByGUID404JSONResponse{
+				NotFoundServerErrorJSONResponse: api.NotFoundServerErrorJSONResponse{
+					Cause:   "",
+					Err:     err.Error(),
+					Message: fmt.Sprintf("expense %s not found", expenseGUID),
+				},
+			}, nil
+		}
+
+		return api.DeleteVariableExpenseByGUID500JSONResponse{
+			InternalServerErrorJSONResponse: errToInternalServerErr(err),
+		}, nil
+	}
+
+	return api.DeleteVariableExpenseByGUID200Response{}, nil
+}

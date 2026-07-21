@@ -216,31 +216,8 @@ func FixedExpenseInstantiateForCurrentWindowByFixedExpensePKID(ctx context.Conte
 	return querier.FixedExpenseInstantiateForCurrentWindowByFixedExpensePK(ctx, fixedExpensePKID)
 }
 
-func variableExpenseEntityToDomain(d *domain.VariableExpenseMetadata, row *dbgen.Expense) *domain.VariableExpenseMetadata {
-	if d == nil {
-		d = new(domain.VariableExpenseMetadata)
-	}
-
-	d.PK = row.Pkid
-	d.Guid = dbGuidToKsidGuid(row.Guid)
-	d.PaidOn = dbTimeToTime(row.PaidOn)
-	d.Description = row.Description
-	dbAmountToDollars(&d.Amount, row.AmountDollars, row.AmountCents)
-
-	return d
-}
-
-func fixedExpenseEntityToDomain(d *domain.FixedExpenseMetadata, row *dbgen.FixedExpense) *domain.FixedExpenseMetadata {
-	if d == nil {
-		d = new(domain.FixedExpenseMetadata)
-	}
-
-	d.PK = row.Pkid
-	d.Guid = dbGuidToKsidGuid(row.Guid)
-	d.Description = row.Description
-	dbAmountToDollars(&d.Amount, row.AmountDollars, row.AmountCents)
-
-	return d
+func VariableExpenseDeleteByGUID(ctx context.Context, querier dbgen.Querier, expenseGUID ksid.ID) error {
+	return querier.ExpenseDelete(ctx, ksidGuidToDbGuid(expenseGUID))
 }
 
 func dbAmountToDollars(d *domain.DollarAmount, dollars, cents int32) *domain.DollarAmount {

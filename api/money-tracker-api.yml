@@ -383,6 +383,30 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+  /api/v1/variable-expense/{expenseGuid}:
+    summary: Variable expense management
+    parameters:
+      - name: expenseGuid
+        in: path
+        required: true
+        description: Variable Expense GUID
+        schema:
+          type: string
+    delete:
+      summary: Delete variable expense by ID
+      operationId: deleteVariableExpenseByGUID
+      tags:
+        - VariableExpense
+      responses:
+        '200':
+          description: Success
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '404':
+          $ref: '#/components/responses/NotFoundServerError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
 components:
   securitySchemes:
     BearerToken:

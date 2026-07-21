@@ -279,6 +279,9 @@ type ServerInterface interface {
 	// Get members for household
 	// (GET /api/v1/household/{householdGuid}/members)
 	GetHouseholdMembers(w http.ResponseWriter, r *http.Request, householdGuid string)
+	// Delete variable expense by ID
+	// (DELETE /api/v1/variable-expense/{expenseGuid})
+	DeleteVariableExpenseByGUID(w http.ResponseWriter, r *http.Request, expenseGuid string)
 	// Get a window by guid
 	// (GET /api/v1/window/{windowGuid})
 	GetWindowByGuid(w http.ResponseWriter, r *http.Request, windowGuid string)
@@ -560,6 +563,38 @@ func (siw *ServerInterfaceWrapper) GetHouseholdMembers(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetHouseholdMembers(w, r, householdGuid)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteVariableExpenseByGUID operation middleware
+func (siw *ServerInterfaceWrapper) DeleteVariableExpenseByGUID(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "expenseGuid" -------------
+	var expenseGuid string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "expenseGuid", r.PathValue("expenseGuid"), &expenseGuid, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "expenseGuid", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerTokenScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteVariableExpenseByGUID(w, r, expenseGuid)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -858,6 +893,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/household/{householdGuid}/fixed-expense", wrapper.GetFixedExpensesForHousehold)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/household/{householdGuid}/fixed-expense", wrapper.CreateFixedExpenseForHousehold)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/household/{householdGuid}/members", wrapper.GetHouseholdMembers)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/variable-expense/{expenseGuid}", wrapper.DeleteVariableExpenseByGUID)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/window/{windowGuid}", wrapper.GetWindowByGuid)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/window/{windowGuid}/settle", wrapper.GetWindowSettlementData)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/window/{windowGuid}/settle", wrapper.SettleWindowAndCreateNew)
@@ -1426,6 +1462,68 @@ func (response GetHouseholdMembers500JSONResponse) VisitGetHouseholdMembersRespo
 	return err
 }
 
+type DeleteVariableExpenseByGUIDRequestObject struct {
+	ExpenseGuid string `json:"expenseGuid"`
+}
+
+type DeleteVariableExpenseByGUIDResponseObject interface {
+	VisitDeleteVariableExpenseByGUIDResponse(w http.ResponseWriter) error
+}
+
+type DeleteVariableExpenseByGUID200Response struct {
+}
+
+func (response DeleteVariableExpenseByGUID200Response) VisitDeleteVariableExpenseByGUIDResponse(w http.ResponseWriter) error {
+	w.WriteHeader(200)
+	return nil
+}
+
+type DeleteVariableExpenseByGUID400JSONResponse struct{ BadRequestErrorJSONResponse }
+
+func (response DeleteVariableExpenseByGUID400JSONResponse) VisitDeleteVariableExpenseByGUIDResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteVariableExpenseByGUID404JSONResponse struct {
+	NotFoundServerErrorJSONResponse
+}
+
+func (response DeleteVariableExpenseByGUID404JSONResponse) VisitDeleteVariableExpenseByGUIDResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteVariableExpenseByGUID500JSONResponse struct {
+	InternalServerErrorJSONResponse
+}
+
+func (response DeleteVariableExpenseByGUID500JSONResponse) VisitDeleteVariableExpenseByGUIDResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetWindowByGuidRequestObject struct {
 	WindowGuid string `json:"windowGuid"`
 }
@@ -1796,6 +1894,9 @@ type StrictServerInterface interface {
 	// Get members for household
 	// (GET /api/v1/household/{householdGuid}/members)
 	GetHouseholdMembers(ctx context.Context, request GetHouseholdMembersRequestObject) (GetHouseholdMembersResponseObject, error)
+	// Delete variable expense by ID
+	// (DELETE /api/v1/variable-expense/{expenseGuid})
+	DeleteVariableExpenseByGUID(ctx context.Context, request DeleteVariableExpenseByGUIDRequestObject) (DeleteVariableExpenseByGUIDResponseObject, error)
 	// Get a window by guid
 	// (GET /api/v1/window/{windowGuid})
 	GetWindowByGuid(ctx context.Context, request GetWindowByGuidRequestObject) (GetWindowByGuidResponseObject, error)
@@ -2095,6 +2196,32 @@ func (sh *strictHandler) GetHouseholdMembers(w http.ResponseWriter, r *http.Requ
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetHouseholdMembersResponseObject); ok {
 		if err := validResponse.VisitGetHouseholdMembersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteVariableExpenseByGUID operation middleware
+func (sh *strictHandler) DeleteVariableExpenseByGUID(w http.ResponseWriter, r *http.Request, expenseGuid string) {
+	var request DeleteVariableExpenseByGUIDRequestObject
+
+	request.ExpenseGuid = expenseGuid
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteVariableExpenseByGUID(ctx, request.(DeleteVariableExpenseByGUIDRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteVariableExpenseByGUID")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteVariableExpenseByGUIDResponseObject); ok {
+		if err := validResponse.VisitDeleteVariableExpenseByGUIDResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

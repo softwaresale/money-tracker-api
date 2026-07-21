@@ -84,3 +84,15 @@ func FixedExpenseGetAllByHouseholdGUID(ctx context.Context, conn *pgxpool.Pool, 
 
 	return fixedExpenses, nil
 }
+
+func VariableExpenseDeleteByGUID(ctx context.Context, conn *pgxpool.Pool, expenseGUID ksid.ID) error {
+	queries := dbgen.New(conn)
+
+	err := db.VariableExpenseDeleteByGUID(ctx, queries, expenseGUID)
+	if err != nil {
+		log.Err(err).Stringer("expenseGUID", expenseGUID).Msg("failed to delete variable expense")
+		return apperr.Of(err).WithMsg("failed to delete variable expense")
+	}
+
+	return nil
+}
