@@ -9,3 +9,14 @@ sql:
         out: "internal/db/dbgen/"
         sql_package: "pgx/v5"
         emit_interface: true
+        overrides:
+          - db_type: "pg_catalog.numeric"
+            nullable: true
+            go_type:
+              import: "github.com/shopspring/decimal"
+              type: NullDecimal
+          - db_type: "pg_catalog.numeric"
+            nullable: false
+            go_type:
+              import: "github.com/shopspring/decimal"
+              type: Decimal

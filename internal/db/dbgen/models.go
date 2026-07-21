@@ -6,6 +6,7 @@ package dbgen
 
 import (
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/shopspring/decimal"
 )
 
 type AppUser struct {
@@ -40,7 +41,7 @@ type ExpenseCategoryPercentage struct {
 	Pkid       pgtype.Int8
 	CategoryID int64
 	UserID     int64
-	Percentage pgtype.Numeric
+	Percentage decimal.Decimal
 }
 
 type ExpenseWindow struct {
@@ -86,7 +87,7 @@ type HouseholdDefaultPercentage struct {
 	Pkid        pgtype.Int8
 	HouseholdID int64
 	UserID      int64
-	Percentage  pgtype.Numeric
+	Percentage  decimal.Decimal
 }
 
 type HouseholdMember struct {

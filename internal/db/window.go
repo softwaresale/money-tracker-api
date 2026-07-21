@@ -118,6 +118,7 @@ func expenseWindowEntityToDomain(d *domain.ExpenseWindowMetadata, row *dbgen.Exp
 	}
 	d.PK = row.Pkid
 	d.Guid = dbGuidToKsidGuid(row.Guid)
+	d.HouseholdPK = row.HouseholdID
 	d.StartDate = dbTimeToTime(row.StartDate)
 	d.PaidDate = dbTimeToTimeOpt(row.PaidDate)
 

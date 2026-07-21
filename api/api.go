@@ -142,6 +142,12 @@ type HouseholdMetadata struct {
 	Name string `json:"name"`
 }
 
+// UserContribution defines model for UserContribution.
+type UserContribution struct {
+	Amount      DollarAmount `json:"amount"`
+	ContribType interface{}  `json:"contribType"`
+}
+
 // VariableExpense defines model for VariableExpense.
 type VariableExpense struct {
 	Amount      DollarAmount             `json:"amount"`
@@ -167,6 +173,31 @@ type VariableExpenseMetadata struct {
 	Description string       `json:"description"`
 	Guid        string       `json:"guid"`
 	PaidOn      string       `json:"paidOn"`
+}
+
+// WindowSettle defines model for WindowSettle.
+type WindowSettle struct {
+	Breakdown []WindowSettleUserCategoryContribution `json:"breakdown"`
+	Payments  []WindowSettlePayment                  `json:"payments"`
+	Window    ExpenseWindowMetadata                  `json:"window"`
+}
+
+// WindowSettlePayment defines model for WindowSettlePayment.
+type WindowSettlePayment struct {
+	Amount DollarAmount `json:"amount"`
+	Payee  AppUser      `json:"payee"`
+	Payer  AppUser      `json:"payer"`
+}
+
+// WindowSettleUserCategoryContribution defines model for WindowSettleUserCategoryContribution.
+type WindowSettleUserCategoryContribution struct {
+	Category           ExpenseCategoryMetadata `json:"category"`
+	CategoryTotal      DollarAmount            `json:"categoryTotal"`
+	User               AppUser                 `json:"user"`
+	UserContribution   UserContribution        `json:"userContribution"`
+	UserPercent        float32                 `json:"userPercent"`
+	UserResponsibility DollarAmount            `json:"userResponsibility"`
+	UserTotal          DollarAmount            `json:"userTotal"`
 }
 
 // WindowSummary defines model for WindowSummary.
@@ -251,6 +282,12 @@ type ServerInterface interface {
 	// Get a window by guid
 	// (GET /api/v1/window/{windowGuid})
 	GetWindowByGuid(w http.ResponseWriter, r *http.Request, windowGuid string)
+	// Get window settlement data
+	// (GET /api/v1/window/{windowGuid}/settle)
+	GetWindowSettlementData(w http.ResponseWriter, r *http.Request, windowGuid string)
+	// settle window and create a new one
+	// (POST /api/v1/window/{windowGuid}/settle)
+	SettleWindowAndCreateNew(w http.ResponseWriter, r *http.Request, windowGuid string)
 	// Get a window's summary
 	// (GET /api/v1/window/{windowGuid}/summary)
 	GetWindowSummaryByGuid(w http.ResponseWriter, r *http.Request, windowGuid string)
@@ -564,6 +601,70 @@ func (siw *ServerInterfaceWrapper) GetWindowByGuid(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// GetWindowSettlementData operation middleware
+func (siw *ServerInterfaceWrapper) GetWindowSettlementData(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "windowGuid" -------------
+	var windowGuid string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "windowGuid", r.PathValue("windowGuid"), &windowGuid, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "windowGuid", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerTokenScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetWindowSettlementData(w, r, windowGuid)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SettleWindowAndCreateNew operation middleware
+func (siw *ServerInterfaceWrapper) SettleWindowAndCreateNew(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "windowGuid" -------------
+	var windowGuid string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "windowGuid", r.PathValue("windowGuid"), &windowGuid, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "windowGuid", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerTokenScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SettleWindowAndCreateNew(w, r, windowGuid)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetWindowSummaryByGuid operation middleware
 func (siw *ServerInterfaceWrapper) GetWindowSummaryByGuid(w http.ResponseWriter, r *http.Request) {
 
@@ -758,6 +859,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/household/{householdGuid}/fixed-expense", wrapper.CreateFixedExpenseForHousehold)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/household/{householdGuid}/members", wrapper.GetHouseholdMembers)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/window/{windowGuid}", wrapper.GetWindowByGuid)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/window/{windowGuid}/settle", wrapper.GetWindowSettlementData)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/window/{windowGuid}/settle", wrapper.SettleWindowAndCreateNew)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/window/{windowGuid}/summary", wrapper.GetWindowSummaryByGuid)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/window/{windowGuid}/variable-expense", wrapper.CreateVariableExpense)
 
@@ -1391,6 +1494,142 @@ func (response GetWindowByGuid500JSONResponse) VisitGetWindowByGuidResponse(w ht
 	return err
 }
 
+type GetWindowSettlementDataRequestObject struct {
+	WindowGuid string `json:"windowGuid"`
+}
+
+type GetWindowSettlementDataResponseObject interface {
+	VisitGetWindowSettlementDataResponse(w http.ResponseWriter) error
+}
+
+type GetWindowSettlementData200JSONResponse WindowSettle
+
+func (response GetWindowSettlementData200JSONResponse) VisitGetWindowSettlementDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetWindowSettlementData400JSONResponse struct{ BadRequestErrorJSONResponse }
+
+func (response GetWindowSettlementData400JSONResponse) VisitGetWindowSettlementDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetWindowSettlementData404JSONResponse struct {
+	NotFoundServerErrorJSONResponse
+}
+
+func (response GetWindowSettlementData404JSONResponse) VisitGetWindowSettlementDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetWindowSettlementData500JSONResponse struct {
+	InternalServerErrorJSONResponse
+}
+
+func (response GetWindowSettlementData500JSONResponse) VisitGetWindowSettlementDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SettleWindowAndCreateNewRequestObject struct {
+	WindowGuid string `json:"windowGuid"`
+}
+
+type SettleWindowAndCreateNewResponseObject interface {
+	VisitSettleWindowAndCreateNewResponse(w http.ResponseWriter) error
+}
+
+type SettleWindowAndCreateNew200JSONResponse ExpenseWindowMetadata
+
+func (response SettleWindowAndCreateNew200JSONResponse) VisitSettleWindowAndCreateNewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SettleWindowAndCreateNew400JSONResponse struct{ BadRequestErrorJSONResponse }
+
+func (response SettleWindowAndCreateNew400JSONResponse) VisitSettleWindowAndCreateNewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SettleWindowAndCreateNew404JSONResponse struct {
+	NotFoundServerErrorJSONResponse
+}
+
+func (response SettleWindowAndCreateNew404JSONResponse) VisitSettleWindowAndCreateNewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SettleWindowAndCreateNew500JSONResponse struct {
+	InternalServerErrorJSONResponse
+}
+
+func (response SettleWindowAndCreateNew500JSONResponse) VisitSettleWindowAndCreateNewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetWindowSummaryByGuidRequestObject struct {
 	WindowGuid string `json:"windowGuid"`
 }
@@ -1560,6 +1799,12 @@ type StrictServerInterface interface {
 	// Get a window by guid
 	// (GET /api/v1/window/{windowGuid})
 	GetWindowByGuid(ctx context.Context, request GetWindowByGuidRequestObject) (GetWindowByGuidResponseObject, error)
+	// Get window settlement data
+	// (GET /api/v1/window/{windowGuid}/settle)
+	GetWindowSettlementData(ctx context.Context, request GetWindowSettlementDataRequestObject) (GetWindowSettlementDataResponseObject, error)
+	// settle window and create a new one
+	// (POST /api/v1/window/{windowGuid}/settle)
+	SettleWindowAndCreateNew(ctx context.Context, request SettleWindowAndCreateNewRequestObject) (SettleWindowAndCreateNewResponseObject, error)
 	// Get a window's summary
 	// (GET /api/v1/window/{windowGuid}/summary)
 	GetWindowSummaryByGuid(ctx context.Context, request GetWindowSummaryByGuidRequestObject) (GetWindowSummaryByGuidResponseObject, error)
@@ -1876,6 +2121,58 @@ func (sh *strictHandler) GetWindowByGuid(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetWindowByGuidResponseObject); ok {
 		if err := validResponse.VisitGetWindowByGuidResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetWindowSettlementData operation middleware
+func (sh *strictHandler) GetWindowSettlementData(w http.ResponseWriter, r *http.Request, windowGuid string) {
+	var request GetWindowSettlementDataRequestObject
+
+	request.WindowGuid = windowGuid
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetWindowSettlementData(ctx, request.(GetWindowSettlementDataRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetWindowSettlementData")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetWindowSettlementDataResponseObject); ok {
+		if err := validResponse.VisitGetWindowSettlementDataResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SettleWindowAndCreateNew operation middleware
+func (sh *strictHandler) SettleWindowAndCreateNew(w http.ResponseWriter, r *http.Request, windowGuid string) {
+	var request SettleWindowAndCreateNewRequestObject
+
+	request.WindowGuid = windowGuid
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SettleWindowAndCreateNew(ctx, request.(SettleWindowAndCreateNewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SettleWindowAndCreateNew")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SettleWindowAndCreateNewResponseObject); ok {
+		if err := validResponse.VisitSettleWindowAndCreateNewResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

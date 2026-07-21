@@ -3,7 +3,7 @@ openapi: 3.0.4
 info:
   version: 1.0.0
   title: Money Tracker API
-  
+
 
 security:
   - BearerToken: []
@@ -193,7 +193,7 @@ paths:
           $ref: '#/components/responses/NotFoundServerError'
         '500':
           $ref: '#/components/responses/InternalServerError'
-      
+
 
   /api/v1/window/{windowGuid}:
     summary: Window management by guid
@@ -284,6 +284,51 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+  /api/v1/window/{windowGuid}/settle:
+    summary: Window settlement methods
+    parameters:
+      - name: windowGuid
+        in: path
+        required: true
+        description: Guid of window to create expense in
+        schema:
+          type: string
+    get:
+      summary: Get window settlement data
+      operationId: getWindowSettlementData
+      tags:
+        - WindowSettlement
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WindowSettle'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '404':
+          $ref: '#/components/responses/NotFoundServerError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      summary: settle window and create a new one
+      operationId: settleWindowAndCreateNew
+      tags:
+        - WindowSettlement
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpenseWindowMetadata'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '404':
+          $ref: '#/components/responses/NotFoundServerError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 
   /api/v1/household/{householdGuid}/fixed-expense:
     summary: Fixed expense management
@@ -404,7 +449,7 @@ components:
       required:
         - guid
         - name
-    
+
     ExpenseWindowMetadata:
       type: 'object'
       properties:
@@ -487,7 +532,7 @@ components:
         - paidOn
         - description
         - amount
-      
+
     FixedExpenseMetadata:
       type: object
       properties:
@@ -527,7 +572,7 @@ components:
           required:
             - defaultPaidBy
             - category
-    
+
     FixedExpenseInstance:
       allOf:
         - $ref: '#/components/schemas/FixedExpenseMetadata'
@@ -632,11 +677,82 @@ components:
         - byCategory
         - userCategory
 
+    UserContribution:
+      type: object
+      properties:
+        amount:
+          $ref: '#/components/schemas/DollarAmount'
+        contribType:
+          enum:
+            - under
+            - over
+      required:
+        - amount
+        - contribType
+
+    WindowSettleUserCategoryContribution:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/AppUser'
+        category:
+          $ref: '#/components/schemas/ExpenseCategoryMetadata'
+        categoryTotal:
+          $ref: '#/components/schemas/DollarAmount'
+        userTotal:
+          $ref: '#/components/schemas/DollarAmount'
+        userPercent:
+          type: number
+        userResponsibility:
+          $ref: '#/components/schemas/DollarAmount'
+        userContribution:
+          $ref: '#/components/schemas/UserContribution'
+      required:
+        - user
+        - category
+        - categoryTotal
+        - userTotal
+        - userPercent
+        - userResponsibility
+        - userContribution
+
+    WindowSettlePayment:
+      type: object
+      properties:
+        payer:
+          $ref: '#/components/schemas/AppUser'
+        payee:
+          $ref: '#/components/schemas/AppUser'
+        amount:
+          $ref: '#/components/schemas/DollarAmount'
+      required:
+        - payer
+        - payee
+        - amount
+
+    WindowSettle:
+      type: object
+      properties:
+        window:
+          $ref: '#/components/schemas/ExpenseWindowMetadata'
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/WindowSettlePayment'
+        breakdown:
+          type: array
+          items:
+            $ref: '#/components/schemas/WindowSettleUserCategoryContribution'
+      required:
+        - window
+        - payments
+        - breakdown
+
     GetHouseholdsForCurrentUserResponse:
       type: array
       items:
         $ref: '#/components/schemas/HouseholdMetadata'
-        
+
     HouseholdCreateRequest:
       type: object
       properties:
@@ -659,7 +775,7 @@ components:
           type: string
         categoryGuid:
           type: string
-          
+
       required:
         - description
         - paidByUserID
@@ -683,7 +799,7 @@ components:
         - amount
         - categoryGuid
         - defaultPaidByUID
-        
+
     ExpenseCategoryCreateRequest:
       type: object
       properties:
@@ -697,4 +813,3 @@ components:
         - name
         - description
         - color
-        

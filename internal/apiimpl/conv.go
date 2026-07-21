@@ -45,7 +45,8 @@ func expenseWindowDomainToApi(a *api.ExpenseWindow, d *domain.ExpenseWindow) *ap
 	a.StartDate = dateToString(d.StartDate)
 	a.PaidDate = nil
 	if d.PaidDate != nil {
-		*a.PaidDate = dateToString(*d.PaidDate)
+		dateStr := dateToString(*d.PaidDate)
+		a.PaidDate = &dateStr
 	}
 
 	a.VariableExpenses = make([]api.VariableExpense, len(d.VariableExpenses))
@@ -69,7 +70,8 @@ func expenseWindowMetadataToApi(a *api.ExpenseWindowMetadata, d *domain.ExpenseW
 	a.Guid = d.Guid.String()
 	a.StartDate = dateToString(d.StartDate)
 	if d.PaidDate != nil {
-		*a.PaidDate = dateToString(*d.PaidDate)
+		dateStr := dateToString(*d.PaidDate)
+		a.PaidDate = &dateStr
 	}
 
 	return a
@@ -159,6 +161,19 @@ func dollarAmountDomainToApi(a *api.DollarAmount, d *domain.DollarAmount) *api.D
 	return a
 }
 
+func userContributionDomainToApi(a *api.UserContribution, d *domain.UserContribution) *api.UserContribution {
+	if a == nil {
+		a = new(api.UserContribution)
+	}
+
+	dollarAmount := d.GetDollarAmount()
+	dollarAmountDomainToApi(&a.Amount, &dollarAmount)
+
+	a.ContribType = d.Type.String()
+
+	return a
+}
+
 func expenseCategoryMetadataDomainToApi(a *api.ExpenseCategoryMetadata, d *domain.ExpenseCategoryMetadata) *api.ExpenseCategoryMetadata {
 	if a == nil {
 		a = new(api.ExpenseCategoryMetadata)
@@ -238,6 +253,57 @@ func categoryTotalDomainToApi(a *api.WindowSummaryCategoryTotal, d *domain.Categ
 
 	expenseCategoryMetadataDomainToApi(&a.Category, &d.Category)
 	dollarAmountDomainToApi(&a.Total, &d.Total)
+
+	return a
+}
+
+func paymentDomainToApi(a *api.WindowSettlePayment, d *domain.Payment) *api.WindowSettlePayment {
+
+	if a == nil {
+		a = new(api.WindowSettlePayment)
+	}
+
+	appUserDomainToApi(&a.Payer, &d.Payer)
+	appUserDomainToApi(&a.Payee, &d.Payee)
+	dollarAmountDomainToApi(&a.Amount, &d.Amount)
+
+	return a
+}
+
+func settlementUserContributionDomainToApi(a *api.WindowSettleUserCategoryContribution, d *domain.WindowSettleUserCategoryContribution) *api.WindowSettleUserCategoryContribution {
+
+	if a == nil {
+		a = new(api.WindowSettleUserCategoryContribution)
+	}
+
+	appUserDomainToApi(&a.User, &d.User)
+	expenseCategoryMetadataDomainToApi(&a.Category, &d.Category)
+
+	dollarAmountDomainToApi(&a.CategoryTotal, &d.CategoryTotal)
+	dollarAmountDomainToApi(&a.UserTotal, &d.UserTotal)
+	dollarAmountDomainToApi(&a.UserResponsibility, &d.UserResponsibility)
+	a.UserPercent = d.UserPercent
+	userContributionDomainToApi(&a.UserContribution, &d.UserContribution)
+
+	return a
+}
+
+func windowSettleDomainToApi(a *api.WindowSettle, d *domain.WindowSettle) *api.WindowSettle {
+	if a == nil {
+		a = new(api.WindowSettle)
+	}
+
+	expenseWindowMetadataToApi(&a.Window, &d.WindowMetadata)
+
+	a.Payments = make([]api.WindowSettlePayment, len(d.Payments))
+	for idx := range d.Payments {
+		paymentDomainToApi(&a.Payments[idx], &d.Payments[idx])
+	}
+
+	a.Breakdown = make([]api.WindowSettleUserCategoryContribution, len(d.Breakdown))
+	for idx := range d.Breakdown {
+		settlementUserContributionDomainToApi(&a.Breakdown[idx], &d.Breakdown[idx])
+	}
 
 	return a
 }

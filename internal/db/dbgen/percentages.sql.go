@@ -9,6 +9,7 @@ import (
 	"context"
 
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/shopspring/decimal"
 )
 
 const defaultPercentageCreateWithHouseholdPKID = `-- name: DefaultPercentageCreateWithHouseholdPKID :one
@@ -24,7 +25,7 @@ RETURNING pkid
 type DefaultPercentageCreateWithHouseholdPKIDParams struct {
 	HouseholdPkid int64
 	UserPkid      int64
-	Percentage    pgtype.Numeric
+	Percentage    decimal.Decimal
 }
 
 func (q *Queries) DefaultPercentageCreateWithHouseholdPKID(ctx context.Context, arg DefaultPercentageCreateWithHouseholdPKIDParams) (pgtype.Int8, error) {
@@ -61,7 +62,7 @@ RETURNING pkid
 type ExpenseCategoryPercentageCreateWithCategoryGUIDParams struct {
 	CategoryGuid int64
 	UserID       string
-	Percentage   pgtype.Numeric
+	Percentage   decimal.Decimal
 }
 
 func (q *Queries) ExpenseCategoryPercentageCreateWithCategoryGUID(ctx context.Context, arg ExpenseCategoryPercentageCreateWithCategoryGUIDParams) (pgtype.Int8, error) {
@@ -123,7 +124,7 @@ WHERE
 `
 
 type ExpenseCategoryUpdatePercentageByUIDAndCategoryGUIDParams struct {
-	Percentage   pgtype.Numeric
+	Percentage   decimal.Decimal
 	UserID       string
 	CategoryGuid int64
 }

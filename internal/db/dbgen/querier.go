@@ -55,6 +55,8 @@ type Querier interface {
 	HouseholdGetByGuid(ctx context.Context, guid int64) (Household, error)
 	HouseholdMemberCreate(ctx context.Context, arg HouseholdMemberCreateParams) error
 	HouseholdUpdateByGuid(ctx context.Context, arg HouseholdUpdateByGuidParams) error
+	WindowSettleUserCategoryResponsibilities(ctx context.Context, arg WindowSettleUserCategoryResponsibilitiesParams) ([]WindowSettleUserCategoryResponsibilitiesRow, error)
+	WindowSettleUserTotals(ctx context.Context, arg WindowSettleUserTotalsParams) ([]WindowSettleUserTotalsRow, error)
 }
 
 var _ Querier = (*Queries)(nil)

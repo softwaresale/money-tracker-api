@@ -2,10 +2,9 @@ package db
 
 import (
 	"context"
-	"fmt"
 
-	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/maruel/ksid"
+	"github.com/shopspring/decimal"
 	"github.com/softwaresale/money-tracker-api/internal/db/dbgen"
 	"github.com/softwaresale/money-tracker-api/internal/domain"
 )
@@ -21,14 +20,8 @@ func ExpenseCategoryPercentageGetByCategoryPKIDWithUser(ctx context.Context, que
 
 	for idx := range rows {
 		appUserEntityToDomain(&percentages[idx].User, &rows[idx].AppUser)
-		percentage := rows[idx].ExpenseCategoryPercentage.Percentage
-		if percentage.Valid {
-			float64Val, err := percentage.Float64Value()
-			if err != nil {
-				panic(err)
-			}
-			percentages[idx].Percentage = float32(float64Val.Float64)
-		}
+		percentage, _ := rows[idx].ExpenseCategoryPercentage.Percentage.Float64()
+		percentages[idx].Percentage = float32(percentage)
 	}
 
 	return percentages, nil
@@ -70,13 +63,6 @@ func ExpenseCategoryPercentageCreateDefaultPercentagesByCategoryPKID(ctx context
 	return querier.ExpenseCategoryPercentageCreateDefaultByCategoryPKID(ctx, categoryPKID)
 }
 
-func floatToNumeric(v float32) pgtype.Numeric {
-	percentageStr := fmt.Sprintf("%.2f", v)
-
-	var percentage pgtype.Numeric
-	if err := percentage.Scan(percentageStr); err != nil {
-		panic(err)
-	}
-
-	return percentage
+func floatToNumeric(v float32) decimal.Decimal {
+	return decimal.NewFromFloat32(v)
 }
