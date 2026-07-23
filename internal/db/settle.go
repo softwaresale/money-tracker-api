@@ -10,8 +10,8 @@ import (
 func ExpenseWindowSettleGetUserCategoryResponsibilities(ctx context.Context, querier dbgen.Querier, householdPKID int64, windowPKID int64) ([]domain.WindowSettleUserCategoryContribution, error) {
 
 	rows, err := querier.WindowSettleUserCategoryResponsibilities(ctx, dbgen.WindowSettleUserCategoryResponsibilitiesParams{
-		HouseholdPkid:     householdPKID,
-		ExpenseWindowPkid: windowPKID,
+		HouseholdPkid: householdPKID,
+		WindowPkid:    windowPKID,
 	})
 	if err != nil {
 		return nil, err
