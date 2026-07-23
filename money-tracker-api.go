@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"flag"
+	"fmt"
 	"net/http"
 	"net/url"
 	"os"
@@ -19,6 +20,7 @@ import (
 )
 
 const ENV_DB_URL = "DATABASE_URL"
+const ENV_PORT = "PORT"
 
 var debug bool
 
@@ -85,9 +87,18 @@ func main() {
 	}
 	handler := api.HandlerWithOptions(serverInterface, options)
 
+	listenPortStr := os.Getenv(ENV_PORT)
+	if listenPortStr == "" {
+		listenPortStr = "8080"
+	}
+
+	// TODO actually verify that port makes sense
+
+	listenAddr := fmt.Sprintf("0.0.0.0:%s", listenPortStr)
+
 	s := &http.Server{
 		Handler: handler,
-		Addr:    "0.0.0.0:8080",
+		Addr:    listenAddr,
 	}
 
 	err = s.ListenAndServe()
